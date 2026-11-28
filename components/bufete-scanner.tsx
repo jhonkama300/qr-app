@@ -386,8 +386,9 @@ export function BuffeteScanner() {
         qty,
       )
 
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      const updatedStudent = await studentStore.getStudentById(identificacion)
+      const updatedStudent = student
+        ? { ...student, cuposConsumidos: (student.cuposConsumidos || 0) + qty }
+        : null
 
       setScanResult({
         identificacion,

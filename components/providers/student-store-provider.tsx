@@ -217,7 +217,16 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       mesaRequerida: number,
     ): Promise<{ valid: boolean; message: string; noAccessLog?: boolean; student?: Student; cuposDisponibles?: number; cuposTotales?: number }> => {
       try {
-        const hasEventAccess = await checkAccessGranted(identificacion)
+        // Las 5 verificaciones son independientes: se ejecutan en paralelo para
+        // no sumar 5 viajes a Firestore uno tras otro (causa del "validando...").
+        const [hasEventAccess, mesaActiva, tableInventory, inventory, student] = await Promise.all([
+          checkAccessGranted(identificacion),
+          checkMesaStatus(mesaRequerida),
+          getTableMealInventory(mesaRequerida),
+          getMealInventory(),
+          getStudentById(identificacion),
+        ])
+
         if (!hasEventAccess) {
           return {
             valid: false,
@@ -226,7 +235,6 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           }
         }
 
-        const mesaActiva = await checkMesaStatus(mesaRequerida)
         if (!mesaActiva) {
           return {
             valid: false,
@@ -234,7 +242,6 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           }
         }
 
-        const tableInventory = await getTableMealInventory(mesaRequerida)
         if (tableInventory && tableInventory.comidasDisponibles <= 0) {
           return {
             valid: false,
@@ -242,7 +249,6 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           }
         }
 
-        const inventory = await getMealInventory()
         if (inventory.comidasDisponibles <= 0) {
           return {
             valid: false,
@@ -250,7 +256,6 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           }
         }
 
-        const student = await getStudentById(identificacion)
         if (!student) {
           return { valid: false, message: "Estudiante no encontrado" }
         }
@@ -297,8 +302,12 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           userInfo?.userRole === "bufete" && userInfo?.mesaAsignada !== undefined && userInfo?.mesaAsignada !== null
 
         if (granted && shouldConsumeCupo) {
+          // El estudiante se puede consultar en paralelo con el consumo de mesa/inventario.
+          const studentPromise = getStudentById(identificacion)
+
           const tableSuccess = await consumeTableMeal(userInfo.mesaAsignada!, quantity)
           if (!tableSuccess) {
+            void studentPromise
             throw new Error(`No hay suficientes comidas en la Mesa ${userInfo.mesaAsignada}`)
           }
 
@@ -307,7 +316,7 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
             throw new Error("No se pudo actualizar el inventario global de comidas")
           }
 
-          const student = await getStudentById(identificacion)
+          const student = await studentPromise
           if (student) {
             const cuposConsumidos = (student.cuposConsumidos || 0) + quantity
             await updateDoc(doc(db, "personas", student.id), {
