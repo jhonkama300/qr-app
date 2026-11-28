@@ -1,6 +1,11 @@
 import { initializeApp } from "firebase/app"
 import { getAuth } from "firebase/auth"
-import { getFirestore } from "firebase/firestore"
+import {
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from "firebase/firestore"
 
 // Configuración de Firebase - Reemplaza con tus credenciales
 const firebaseConfig = {
@@ -18,7 +23,17 @@ const app = initializeApp(firebaseConfig)
 // Inicializar Firebase Auth
 export const auth = getAuth(app)
 
-// Inicializar Firestore
-export const db = getFirestore(app)
+// Firestore con caché persistente (IndexedDB) en el navegador:
+// - Permite seguir leyendo si la red falla (evento con wifi inestable).
+// - Las lecturas servidas desde caché NO consumen la cuota de Firestore.
+// En el servidor (SSR) se usa Firestore normal para evitar acceso a IndexedDB.
+export const db =
+  typeof window === "undefined"
+    ? getFirestore(app)
+    : initializeFirestore(app, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      })
 
 export default app
