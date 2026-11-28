@@ -124,7 +124,7 @@ export function UserManagement() {
 
       setMesasActivas(activas.sort((a, b) => a - b))
     } catch (error) {
-      console.error("Error al cargar mesas activas:", error)
+      
     }
   }
 
@@ -155,7 +155,7 @@ export function UserManagement() {
       })
       setUsers(usersData.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()))
     } catch (error) {
-      console.error("Error al cargar usuarios:", error)
+      
       setError("Error al cargar la lista de usuarios")
     } finally {
       setLoading(false)
@@ -236,7 +236,7 @@ export function UserManagement() {
       setIsDialogOpen(false)
       loadUsers()
     } catch (error: any) {
-      console.error("Error al crear usuario:", error)
+      
       setError(error.message || "Error al crear el usuario")
     } finally {
       setCreating(false)
@@ -254,7 +254,7 @@ export function UserManagement() {
           setSuccess(`Usuario ${fullName} eliminado exitosamente`)
           loadUsers()
         } catch (error) {
-          console.error("Error al eliminar usuario:", error)
+          
           setError("Error al eliminar el usuario")
         }
       },
@@ -297,7 +297,7 @@ export function UserManagement() {
       setSuccess("Roles actualizados exitosamente")
       loadUsers()
     } catch (error) {
-      console.error("Error al actualizar roles:", error)
+      
       setError("Error al actualizar los roles")
     }
   }
@@ -315,7 +315,7 @@ export function UserManagement() {
       setSuccess("Mesa asignada actualizada exitosamente")
       loadUsers()
     } catch (error) {
-      console.error("Error al actualizar mesa:", error)
+      
       setError("Error al actualizar la mesa asignada")
     }
   }
@@ -331,7 +331,7 @@ export function UserManagement() {
           await resetUserPassword(userId)
           setSuccess(`Contraseña de ${fullName} restaurada exitosamente. Nueva contraseña: Uparsistem123`)
         } catch (error) {
-          console.error("Error al restaurar contraseña:", error)
+          
           setError("Error al restaurar la contraseña")
         } finally {
           setResettingPassword(null)
@@ -407,7 +407,7 @@ export function UserManagement() {
       setEditingUser(null)
       loadUsers()
     } catch (error: any) {
-      console.error("Error al editar usuario:", error)
+      
       setError(error.message || "Error al editar el usuario")
     } finally {
       setCreating(false)

@@ -59,7 +59,7 @@ export function UnifiedLogin() {
 
   useEffect(() => {
     if (studentData?.identificacion && showStudentModal) {
-      console.log("[v0] Configurando listener en tiempo real para:", studentData.identificacion)
+      
 
       // Determinar la colección según el tipo de usuario
       const collectionName = studentData.esInvitado ? "invitados" : "personas"
@@ -80,17 +80,17 @@ export function UnifiedLogin() {
               identificacion: updatedData.identificacion,
               esInvitado: studentData.esInvitado,
             }
-            console.log("[v0] Datos actualizados en tiempo real:", completeData)
+            
             setStudentData({ ...completeData })
           }
         },
         (error) => {
-          console.error("[v0] Error en listener tiempo real:", error)
+          
         },
       )
 
       return () => {
-        console.log("[v0] Limpiando listener")
+        
         unsubscribe()
       }
     }
@@ -105,7 +105,6 @@ export function UnifiedLogin() {
         color: { dark: "#000000", light: "#FFFFFF" },
       })
         .then((url) => setQrCodeUrl(url))
-        .catch((err) => console.error("[v0] Error generando QR:", err))
     }
   }, [studentData])
 
@@ -114,7 +113,7 @@ export function UnifiedLogin() {
     setError("")
     setLoading(true)
     try {
-      console.log("[v0] Verificando tipo de ID:", idNumber)
+      
       const result = await checkIdType(idNumber)
       if (result.type === "none") {
         setError("Número de identificación no encontrado en el sistema")
@@ -134,7 +133,7 @@ export function UnifiedLogin() {
         setShowStudentModal(true)
       }
     } catch (err) {
-      console.error("[v0] Error al verificar la identificación:", err)
+      
       setError("Error al verificar la identificación")
     } finally {
       setLoading(false)
@@ -222,7 +221,7 @@ export function UnifiedLogin() {
         setTimeout(() => router.push(primaryRole === "consultor" ? "/dashboard/consultas" : "/dashboard"), 1500)
       }
     } catch (error: any) {
-      console.error("[v0] Error al cambiar contraseña:", error)
+      
       setChangePasswordError("Error al cambiar la contraseña. Intenta nuevamente")
       setChangingPassword(false)
     }

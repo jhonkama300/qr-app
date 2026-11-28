@@ -327,7 +327,7 @@ export default function QRScanner({ onClose }: QRScannerProps) {
         horaValidacion: serverTimestamp(),
       })
     } catch (err) {
-      console.error("[ERROR REGISTRO]:", err)
+      
     }
   }
 
@@ -350,7 +350,7 @@ export default function QRScanner({ onClose }: QRScannerProps) {
 
       setRecentValidations(validations.slice(0, 5))
     } catch (err) {
-      console.error("[ERROR CARGANDO]:", err)
+      
     }
   }
 
@@ -378,7 +378,7 @@ export default function QRScanner({ onClose }: QRScannerProps) {
         setRecentValidations(validations.slice(0, 5))
       },
       (error) => {
-        console.error("[v0] Error escuchando validaciones en tiempo real:", error)
+        
       },
     )
 

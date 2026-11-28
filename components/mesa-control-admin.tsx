@@ -117,7 +117,7 @@ export function MesaControlAdmin() {
 
       setUpdating(null)
     } catch (error) {
-      console.error("Error al actualizar mesa:", error)
+      
       setUpdating(null)
     }
   }
@@ -131,7 +131,7 @@ export function MesaControlAdmin() {
         })
       }
     } catch (error) {
-      console.error("Error al actualizar todas las mesas:", error)
+      
     }
   }
 

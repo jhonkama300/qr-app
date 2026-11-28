@@ -33,7 +33,7 @@ export default function LoginForm() {
 
       if (user) {
         login(user)
-        console.log("Usuario autenticado:", user)
+        
 
         if (user.hasDefaultPassword) {
           router.push("/change-password")
@@ -44,7 +44,7 @@ export default function LoginForm() {
         setError("Número de identificación o contraseña incorrectos")
       }
     } catch (error: any) {
-      console.error("Error de autenticación:", error)
+      
       setError("Error al iniciar sesión. Intenta nuevamente")
     } finally {
       setLoading(false)

@@ -43,7 +43,7 @@ export function StudentConsultation() {
       })
       setStudents(studentsData)
     } catch (error) {
-      console.error("Error al cargar estudiantes:", error)
+      
     } finally {
       setLoading(false)
     }

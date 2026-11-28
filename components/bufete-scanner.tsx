@@ -120,11 +120,11 @@ export function BuffeteScanner() {
           }
         },
         (error) => {
-          console.error("[v0] Error in realtime listener:", error)
+          
         },
       )
     } catch (error) {
-      console.error("[v0] Error setting up realtime listener:", error)
+      
     }
 
     return () => {
@@ -132,7 +132,7 @@ export function BuffeteScanner() {
         try {
           unsubscribeRef.current()
         } catch (error) {
-          console.error("[v0] Error cleaning up listener:", error)
+          
         }
         unsubscribeRef.current = null
       }
@@ -421,7 +421,7 @@ export function BuffeteScanner() {
       try {
         unsubscribeRef.current()
       } catch (error) {
-        console.error("[v0] Error cleaning up listener:", error)
+        
       }
       unsubscribeRef.current = null
     }

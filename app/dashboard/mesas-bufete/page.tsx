@@ -56,7 +56,7 @@ export default function MesasBuffetePage() {
         activa: !mesa.activa,
       })
     } catch (error) {
-      console.error("Error al cambiar estado de mesa:", error)
+      
     }
   }
 

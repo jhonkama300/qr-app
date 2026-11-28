@@ -49,7 +49,7 @@ export const getMealInventory = async (): Promise<MealInventory> => {
       return defaultInventory
     }
   } catch (error) {
-    console.error("Error al obtener inventario de comidas:", error)
+    
     throw error
   }
 }
@@ -68,7 +68,7 @@ export const updateMealInventory = async (totalComidas: number): Promise<void> =
 
     await setDoc(inventoryRef, updatedInventory)
   } catch (error) {
-    console.error("Error al actualizar inventario de comidas:", error)
+    
     throw error
   }
 }
@@ -84,7 +84,7 @@ export const resetMealInventory = async (totalComidas = 2400): Promise<void> => 
     }
     await setDoc(inventoryRef, resetInventory)
   } catch (error) {
-    console.error("Error al reiniciar inventario de comidas:", error)
+    
     throw error
   }
 }
@@ -118,7 +118,7 @@ export const importPersonsToFirestore = async (persons: PersonData[]): Promise<b
 
     return true
   } catch (error) {
-    console.error("Error al importar a Firestore:", error)
+    
     throw error
   }
 }
@@ -138,7 +138,7 @@ export const getPersonsFromFirestore = async (): Promise<PersonData[]> => {
 
     return persons
   } catch (error) {
-    console.error("Error al obtener personas:", error)
+    
     throw error
   }
 }
@@ -153,7 +153,7 @@ export const getTableMealInventory = async (numeroMesa: number): Promise<TableMe
     }
     return null
   } catch (error) {
-    console.error("Error al obtener inventario de mesa:", error)
+    
     throw error
   }
 }
@@ -169,7 +169,7 @@ export const getAllTableMealInventories = async (): Promise<TableMealInventory[]
 
     return tables.sort((a, b) => a.numeroMesa - b.numeroMesa)
   } catch (error) {
-    console.error("Error al obtener inventarios de mesas:", error)
+    
     throw error
   }
 }
@@ -213,7 +213,7 @@ export const createOrUpdateTableMealInventory = async (
 
     await setDoc(tableRef, tableData)
   } catch (error) {
-    console.error("Error al crear/actualizar inventario de mesa:", error)
+    
     throw error
   }
 }
@@ -237,7 +237,7 @@ export const addMealsToTable = async (numeroMesa: number, cantidadComidas: numbe
 
     await setDoc(tableRef, updatedTable)
   } catch (error) {
-    console.error("Error al agregar comidas a la mesa:", error)
+    
     throw error
   }
 }
@@ -252,7 +252,7 @@ export const deleteTableMealInventory = async (numeroMesa: number): Promise<void
 
     await batch.commit()
   } catch (error) {
-    console.error("Error al eliminar inventario de mesa:", error)
+    
     throw error
   }
 }
@@ -282,7 +282,7 @@ export const consumeTableMeal = async (numeroMesa: number, quantity: number = 1)
     await setDoc(tableRef, updatedTable)
     return true
   } catch (error) {
-    console.error("Error al consumir comida de mesa:", error)
+    
     throw error
   }
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, type ElementType, type ReactNode } from "react"
 import { collection, getDocs, query, orderBy, onSnapshot, doc, getDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -82,6 +82,92 @@ interface DashboardStatsProps {
   userName?: string
 }
 
+type StatTone = "neutral" | "positive" | "danger" | "warning" | "info"
+
+function StatTile({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone = "neutral",
+  lead = false,
+}: {
+  label: string
+  value: ReactNode
+  hint?: string
+  icon: ElementType
+  tone?: StatTone
+  lead?: boolean
+}) {
+  if (lead) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-uparsistem-700 via-uparsistem-700 to-uparsistem-900 p-3 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_16px_32px_-16px_rgba(40,107,4,0.65)] motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-6 -top-8 size-24 rounded-full bg-uparsistem-300/40 blur-2xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-8 -left-4 size-20 rounded-full bg-white/20 blur-xl"
+        />
+        <div className="relative">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-white/85">{label}</span>
+            <span className="flex size-7 items-center justify-center rounded-lg bg-white/15 text-white ring-1 ring-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_4px_8px_-4px_rgba(0,0,0,0.45)]">
+              <Icon className="size-3.5" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl md:text-3xl font-semibold tabular-nums">{value}</p>
+          {hint && <p className="mt-0.5 text-[11px] text-white/80">{hint}</p>}
+        </div>
+      </div>
+    )
+  }
+
+  const valueTone: Record<StatTone, string> = {
+    neutral: "text-gray-900",
+    positive: "text-emerald-600",
+    danger: "text-rose-600",
+    warning: "text-amber-700",
+    info: "text-sky-700",
+  }
+  const iconTone: Record<StatTone, string> = {
+    neutral: "bg-gradient-to-br from-gray-500 to-gray-700",
+    positive: "bg-gradient-to-br from-emerald-500 to-emerald-700",
+    danger: "bg-gradient-to-br from-rose-500 to-rose-700",
+    warning: "bg-gradient-to-br from-amber-400 to-amber-600",
+    info: "bg-gradient-to-br from-sky-500 to-indigo-600",
+  }
+  const glowTone: Record<StatTone, string> = {
+    neutral: "bg-gray-200/40",
+    positive: "bg-emerald-200/40",
+    danger: "bg-rose-200/50",
+    warning: "bg-amber-200/50",
+    info: "bg-sky-200/40",
+  }
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-white bg-gradient-to-b from-white to-gray-50 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(16,24,40,0.06),0_12px_24px_-14px_rgba(16,24,40,0.22)] motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5">
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute -right-6 -top-8 size-20 rounded-full blur-2xl ${glowTone[tone]}`}
+      />
+      <div className="relative">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-gray-500">{label}</span>
+          <span
+            className={`flex size-7 items-center justify-center rounded-lg text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_8px_-4px_rgba(16,24,40,0.5)] ${iconTone[tone]}`}
+          >
+            <Icon className="size-3.5" />
+          </span>
+        </div>
+        <p className={`mt-2 text-xl md:text-2xl font-semibold tabular-nums ${valueTone[tone]}`}>{value}</p>
+        {hint && <p className="mt-0.5 text-[11px] text-gray-500">{hint}</p>}
+      </div>
+    </div>
+  )
+}
+
 export function DashboardStats({ currentUserRole = "administrador", userName = "" }: DashboardStatsProps) {
   const [allPersons, setAllPersons] = useState<PersonData[]>([])
   const [accessLogs, setAccessLogs] = useState<AccessLog[]>([])
@@ -131,7 +217,7 @@ export function DashboardStats({ currentUserRole = "administrador", userName = "
       })
       setMesasConfig(mesasData)
     } catch (err) {
-      console.error("Error al cargar datos iniciales:", err)
+      
       setError("Error al cargar los datos de las estadísticas.")
     } finally {
       setLoading(false)
@@ -242,7 +328,7 @@ export function DashboardStats({ currentUserRole = "administrador", userName = "
       }
       return null
     } catch (error) {
-      console.error("Error al cargar usuario:", error)
+      
       return null
     }
   }
@@ -391,55 +477,49 @@ export function DashboardStats({ currentUserRole = "administrador", userName = "
 
   if (loading) {
     return (
-      <div className="flex flex-1 flex-col gap-4 md:gap-6 p-2 md:p-4 px-1">
-        <div className="flex items-center justify-center min-h-[400px] text-foreground">
-          <div className="text-center">
-            <div className="relative mx-auto w-10 h-10">
-              <div className="absolute inset-0 rounded-full border-2 border-gray-200" />
-              <div className="absolute inset-0 rounded-full border-2 border-t-uparsistem-500 animate-spin" />
-            </div>
-            <p className="mt-3 text-sm text-gray-400 font-medium">Cargando estadísticas...</p>
-          </div>
+    <div className="flex flex-1 flex-col gap-6 p-3 md:p-6 bg-gradient-to-b from-gray-50 via-gray-50 to-uparsistem-50/40 min-h-screen">
+        <div className="space-y-2">
+          <div className="h-3 w-24 rounded bg-gray-200/80" />
+          <div className="h-6 w-56 rounded bg-gray-200/80" />
         </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-28 rounded-xl border border-gray-200 bg-white p-4">
+              <div className="h-3 w-20 rounded bg-gray-100" />
+              <div className="mt-4 h-7 w-16 rounded bg-gray-100" />
+            </div>
+          ))}
+        </div>
+        <div className="h-40 rounded-xl border border-gray-200 bg-white" />
       </div>
     )
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 md:gap-6 p-3 md:p-6 bg-gradient-to-br from-gray-50/80 via-white to-emerald-50/20 min-h-screen">
-      {/* Greeting header */}
-      <div className="relative overflow-hidden rounded-2xl border border-uparsistem-200/60 bg-gradient-to-br from-uparsistem-50/80 via-white to-uparsistem-50/40 p-4 md:p-6 shadow-sm">
-        <div className="absolute top-0 right-0 w-40 h-40 bg-uparsistem-200/15 rounded-full -translate-y-1/2 translate-x-1/3 blur-2xl" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-200/10 rounded-full translate-y-1/2 -translate-x-1/4 blur-xl" />
-        <div className="relative flex items-center gap-3 md:gap-4">
-          <div className="flex size-10 md:size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-uparsistem-500 to-uparsistem-600 shadow-md shadow-uparsistem-500/20">
-            <span className="text-base md:text-lg font-bold text-white">
-              {(userName || "D")[0].toUpperCase()}
-            </span>
-          </div>
-          <div className="flex-1 min-w-0">
-            {userName ? (
-              <>
-                <h1 className="text-sm md:text-xl font-bold text-gray-900 leading-tight">
-                  Hola, <span className="bg-gradient-to-r from-uparsistem-600 to-uparsistem-700 bg-clip-text text-transparent">{userName}</span>
-                </h1>
-                <p className="text-[10px] md:text-sm text-gray-400 leading-tight mt-0.5">
-                  Este es el resumen general del sistema
-                </p>
-              </>
-            ) : (
-              <>
-                <h1 className="text-sm md:text-xl font-bold text-gray-900">Dashboard Principal</h1>
-                <p className="text-[10px] md:text-sm text-gray-400">Resumen general del sistema de control de acceso</p>
-              </>
-            )}
-          </div>
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-uparsistem-50 ring-1 ring-uparsistem-200/60">
-            <span className="flex size-2 rounded-full bg-uparsistem-500 animate-pulse" />
-            <span className="text-[10px] md:text-xs text-uparsistem-700 font-semibold">Tiempo real</span>
+    <div className="flex flex-1 flex-col gap-6 p-3 md:p-6 bg-gray-50/60 min-h-screen">
+      {/* Page header */}
+      <header className="relative overflow-hidden rounded-2xl border border-uparsistem-900/10 bg-gradient-to-br from-uparsistem-50 via-white to-emerald-50/60 p-4 md:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(16,24,40,0.06),0_18px_36px_-22px_rgba(40,107,4,0.4)]">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-uparsistem-300/30 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-5 top-1/2 hidden [transform:perspective(600px)_translateY(-50%)_rotateX(10deg)_rotateY(-16deg)] sm:block"
+        >
+          <div className="flex -space-x-3">
+            <div className="size-10 rounded-xl bg-gradient-to-br from-uparsistem-400 to-uparsistem-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_8px_16px_-8px_rgba(40,107,4,0.6)]" />
+            <div className="size-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_8px_16px_-8px_rgba(4,120,87,0.6)]" />
+            <div className="size-10 rounded-xl bg-gradient-to-br from-lime-300 to-uparsistem-500 shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_8px_16px_-8px_rgba(40,107,4,0.6)]" />
           </div>
         </div>
-      </div>
+        <div className="relative sm:pr-28">
+          <h1 className="text-xl md:text-2xl font-semibold text-gray-900">
+            {userName ? `Hola, ${userName}` : "Resumen general"}
+          </h1>
+          <p className="mt-0.5 text-sm text-gray-500">Estado operativo del sistema de acceso</p>
+        </div>
+      </header>
 
       {error && (
         <Alert variant="destructive" className="rounded-xl">
@@ -447,275 +527,262 @@ export function DashboardStats({ currentUserRole = "administrador", userName = "
         </Alert>
       )}
 
-      {isLowInventory && mealInventory && (
-        <div className="flex items-center gap-3 bg-red-50 border border-red-200/60 rounded-xl py-3 px-4">
-          <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center">
-            <AlertTriangle className="h-4 w-4 text-red-600" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-red-800">Inventario bajo</p>
-            <p className="text-xs text-red-600/80">
-              Solo quedan {mealInventory.comidasDisponibles} de {mealInventory.totalComidas} comidas ({inventoryPercentage.toFixed(1)}% disponible)
-            </p>
-          </div>
+      {/* Primary metrics */}
+      <section className="flex flex-col gap-3" aria-labelledby="metrics-heading">
+        <h2 id="metrics-heading" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+          Métricas principales
+        </h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile
+            label="Accesos permitidos"
+            value={grantedAccessCount}
+            hint={`de ${totalPersonsCount} registrados`}
+            icon={CheckCircle}
+            tone="positive"
+            lead
+          />
+          <StatTile
+            label="Accesos denegados"
+            value={deniedAccessCount}
+            hint="Rechazados en total"
+            icon={XCircle}
+            tone={deniedAccessCount > 0 ? "danger" : "neutral"}
+          />
+          <StatTile
+            label="En espera"
+            value={waitingPersonsCount}
+            hint="Sin procesar"
+            icon={Clock}
+            tone={waitingPersonsCount > 0 ? "warning" : "neutral"}
+          />
+          <StatTile
+            label="Registrados"
+            value={graduandosRegistrados}
+            hint="Graduandos en base"
+            icon={GraduationCap}
+            tone="info"
+          />
         </div>
-      )}
+      </section>
 
-      {/* Meal inventory card */}
+      {/* Inventory */}
       {mealInventory && (
-        <Card className="bg-gradient-to-br from-orange-50/80 to-amber-50/50 border-orange-200/50 rounded-2xl shadow-sm overflow-hidden">
-          <CardHeader className="pb-2 p-4 md:p-6">
-            <CardTitle className="text-sm md:text-base flex items-center gap-2 text-gray-800">
-              <div className="flex items-center justify-center size-8 rounded-lg bg-orange-100">
-                <Package className="h-4 w-4 text-orange-600" />
-              </div>
-              Inventario Global de Comidas
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 p-4 md:p-6 pt-0">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="text-center bg-white/60 rounded-xl py-3 px-2">
-                <div className="text-base md:text-2xl font-bold text-gray-900">{mealInventory.totalComidas}</div>
-                <p className="text-[10px] md:text-xs text-gray-500 font-medium">Total</p>
-              </div>
-              <div className="text-center bg-white/60 rounded-xl py-3 px-2">
-                <div className="text-base md:text-2xl font-bold text-red-600">{mealInventory.comidasConsumidas}</div>
-                <p className="text-[10px] md:text-xs text-gray-500 font-medium">Entregadas</p>
-              </div>
-              <div className="text-center bg-white/60 rounded-xl py-3 px-2">
-                <div className={`text-base md:text-2xl font-bold ${isLowInventory ? "text-red-600" : "text-uparsistem-600"}`}>
-                  {mealInventory.comidasDisponibles}
+        <section className="flex flex-col gap-3" aria-labelledby="inventory-heading">
+          <h2 id="inventory-heading" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            Inventario de comidas
+          </h2>
+          <div className="relative overflow-hidden rounded-2xl border border-white bg-gradient-to-br from-white via-white to-emerald-50/50 p-4 md:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(16,24,40,0.06),0_16px_32px_-18px_rgba(16,24,40,0.22)]">
+            <div
+              aria-hidden
+              className={`pointer-events-none absolute -right-10 -top-10 size-32 rounded-full blur-3xl ${isLowInventory ? "bg-rose-200/50" : "bg-uparsistem-200/40"}`}
+            />
+            <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`flex size-7 items-center justify-center rounded-lg text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_8px_-4px_rgba(16,24,40,0.5)] ${isLowInventory ? "bg-gradient-to-br from-rose-500 to-rose-700" : "bg-gradient-to-br from-uparsistem-500 to-uparsistem-700"}`}
+                  >
+                    <Package className="size-3.5" />
+                  </span>
+                  <p className="text-xs font-medium text-gray-500">Comidas disponibles</p>
                 </div>
-                <p className={`text-[10px] md:text-xs font-medium ${isLowInventory ? "text-red-500" : "text-gray-500"}`}>
-                  Disponibles
+                <p
+                  className={`mt-3 text-3xl md:text-4xl font-semibold tabular-nums ${isLowInventory ? "text-rose-600" : "text-uparsistem-700"}`}
+                >
+                  {mealInventory.comidasDisponibles}
+                </p>
+                <p className="mt-1 text-xs text-gray-400">
+                  de {mealInventory.totalComidas} · {inventoryPercentage.toFixed(1)}% restante
                 </p>
               </div>
+              <div className="grid grid-cols-2 gap-3 sm:min-w-[240px]">
+                <div className="rounded-lg bg-amber-50 p-3 ring-1 ring-amber-100">
+                  <p className="text-xs text-amber-700/80">Entregadas</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-amber-800">{mealInventory.comidasConsumidas}</p>
+                </div>
+                <div className="rounded-lg bg-emerald-50 p-3 ring-1 ring-emerald-100">
+                  <p className="text-xs text-emerald-700/80">Mesas activas</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-emerald-800">
+                    {buffetStats.mesasActivas}
+                    <span className="text-sm font-normal text-emerald-600/70">/{buffetStats.totalMesas}</span>
+                  </p>
+                </div>
+                <div className="col-span-2 rounded-lg bg-sky-50 p-3 ring-1 ring-sky-100">
+                  <p className="text-xs text-sky-700/80">Comidas entregadas en bufetes</p>
+                  <p className="mt-1 text-lg font-semibold tabular-nums text-sky-800">{buffetStats.comidasEntregadas}</p>
+                </div>
+              </div>
             </div>
-            <div className="space-y-1.5">
+            <div className="relative mt-5 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-gray-500 font-medium">Progreso</span>
-                <span className="font-semibold text-orange-700">
+                <span className="font-medium text-gray-500">Progreso de entrega</span>
+                <span className="font-semibold tabular-nums text-gray-700">
                   {((mealInventory.comidasConsumidas / mealInventory.totalComidas) * 100).toFixed(1)}%
                 </span>
               </div>
-              <Progress value={(mealInventory.comidasConsumidas / mealInventory.totalComidas) * 100} className="h-2 rounded-full [&>div]:bg-gradient-to-r [&>div]:from-orange-400 [&>div]:to-amber-500" />
+              <Progress
+                value={(mealInventory.comidasConsumidas / mealInventory.totalComidas) * 100}
+                className={`h-2 rounded-full ${isLowInventory ? "[&>div]:bg-gradient-to-r [&>div]:from-rose-500 [&>div]:to-red-600" : "[&>div]:bg-gradient-to-r [&>div]:from-emerald-500 [&>div]:to-lime-500"}`}
+              />
             </div>
-          </CardContent>
-        </Card>
+            {isLowInventory && (
+              <div className="relative mt-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
+                <AlertTriangle className="size-4 shrink-0 text-rose-600" />
+                <p className="text-xs font-medium text-rose-700">
+                  Inventario bajo: solo quedan {mealInventory.comidasDisponibles} comidas ({inventoryPercentage.toFixed(1)}%).
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
       )}
 
-      {/* Stats grid */}
-      <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100/80 border border-blue-200/50 p-3 md:p-4 shadow-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-blue-200/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-lg" />
-          <div className="relative flex items-center justify-between mb-2">
-            <span className="text-[10px] md:text-xs font-semibold text-blue-700 uppercase tracking-wider">Graduandos</span>
-            <div className="flex items-center justify-center size-7 md:size-8 rounded-lg bg-blue-100/80">
-              <GraduationCap className="size-3.5 md:size-4 text-blue-600" />
-            </div>
-          </div>
-          <div className="text-xl md:text-2xl font-bold text-blue-900">{graduandosRegistrados}</div>
-          <p className="text-[9px] md:text-[10px] text-blue-600/60 font-medium mt-0.5">Registrados</p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-uparsistem-50 to-uparsistem-100/80 border border-uparsistem-200/50 p-3 md:p-4 shadow-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-uparsistem-200/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-lg" />
-          <div className="relative flex items-center justify-between mb-2">
-            <span className="text-[10px] md:text-xs font-semibold text-uparsistem-700 uppercase tracking-wider">Accesos</span>
-            <div className="flex items-center justify-center size-7 md:size-8 rounded-lg bg-uparsistem-100/80">
-              <CheckCircle className="size-3.5 md:size-4 text-uparsistem-600" />
-            </div>
-          </div>
-          <div className="text-xl md:text-2xl font-bold text-uparsistem-800">{grantedAccessCount}</div>
-          <p className="text-[9px] md:text-[10px] text-uparsistem-600/60 font-medium mt-0.5">Permitidos</p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-50 to-red-100/80 border border-red-200/50 p-3 md:p-4 shadow-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-red-200/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-lg" />
-          <div className="relative flex items-center justify-between mb-2">
-            <span className="text-[10px] md:text-xs font-semibold text-red-700 uppercase tracking-wider">Denegados</span>
-            <div className="flex items-center justify-center size-7 md:size-8 rounded-lg bg-red-100/80">
-              <XCircle className="size-3.5 md:size-4 text-red-600" />
-            </div>
-          </div>
-          <div className="text-xl md:text-2xl font-bold text-red-900">{deniedAccessCount}</div>
-          <p className="text-[9px] md:text-[10px] text-red-600/60 font-medium mt-0.5">Rechazados</p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100/80 border border-amber-200/50 p-3 md:p-4 shadow-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-amber-200/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-lg" />
-          <div className="relative flex items-center justify-between mb-2">
-            <span className="text-[10px] md:text-xs font-semibold text-amber-700 uppercase tracking-wider">Espera</span>
-            <div className="flex items-center justify-center size-7 md:size-8 rounded-lg bg-amber-100/80">
-              <Clock className="size-3.5 md:size-4 text-amber-600" />
-            </div>
-          </div>
-          <div className="text-xl md:text-2xl font-bold text-amber-900">{waitingPersonsCount}</div>
-          <p className="text-[9px] md:text-[10px] text-amber-600/60 font-medium mt-0.5">Sin procesar</p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-50 to-cyan-100/80 border border-cyan-200/50 p-3 md:p-4 shadow-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-cyan-200/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-lg" />
-          <div className="relative flex items-center justify-between mb-2">
-            <span className="text-[10px] md:text-xs font-semibold text-cyan-700 uppercase tracking-wider">Mesas</span>
-            <div className="flex items-center justify-center size-7 md:size-8 rounded-lg bg-cyan-100/80">
-              <Utensils className="size-3.5 md:size-4 text-cyan-600" />
-            </div>
-          </div>
-          <div className="text-xl md:text-2xl font-bold text-cyan-900">
-            {buffetStats.mesasActivas}/{buffetStats.totalMesas}
-          </div>
-          <p className="text-[9px] md:text-[10px] text-cyan-600/60 font-medium mt-0.5">Operativas</p>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-50 to-violet-100/80 border border-violet-200/50 p-3 md:p-4 shadow-sm">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-violet-200/20 rounded-full -translate-y-1/3 translate-x-1/3 blur-lg" />
-          <div className="relative flex items-center justify-between mb-2">
-            <span className="text-[10px] md:text-xs font-semibold text-violet-700 uppercase tracking-wider">Comidas</span>
-            <div className="flex items-center justify-center size-7 md:size-8 rounded-lg bg-violet-100/80">
-              <ChefHat className="size-3.5 md:size-4 text-violet-600" />
-            </div>
-          </div>
-          <div className="text-xl md:text-2xl font-bold text-violet-900">
-            {buffetStats.comidasEntregadas}
-          </div>
-          <p className="text-[9px] md:text-[10px] text-violet-600/60 font-medium mt-0.5">Entregadas</p>
-        </div>
-      </div>
-
-      {/* Two-column: Top User + User History */}
-      <div className="grid gap-4 md:gap-6 grid-cols-1 lg:grid-cols-2">
-        <Card className="shadow-sm border-gray-200/60 rounded-2xl overflow-hidden">
-          <CardHeader className="p-4 md:p-6 pb-3">
-            <CardTitle className="flex items-center gap-2 text-sm md:text-lg font-bold text-gray-900">
-              <div className="flex items-center justify-center size-8 rounded-lg bg-uparsistem-100">
-                <TrendingUp className="w-4 h-4 text-uparsistem-600" />
-              </div>
-              Usuario Más Activo
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 md:p-6 pt-0">
-            {topUser ? (
-              <div className="flex items-center gap-3 p-3 md:p-4 rounded-xl bg-gradient-to-br from-uparsistem-50/80 to-white border border-uparsistem-200/50">
-                <div className="flex size-10 md:size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-uparsistem-500 to-uparsistem-600 text-white text-sm md:text-base font-bold shadow-sm shadow-uparsistem-500/20">
-                  1
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm md:text-base font-semibold text-gray-900 truncate">{topUser.userName}</p>
-                  <p className="text-xs text-gray-400 truncate capitalize">
-                    {topUser.userRole} · {topUser.total} registros
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-center px-2">
-                    <p className="text-sm md:text-base font-bold text-uparsistem-600 tabular-nums">{topUser.accedidos}</p>
-                    <p className="text-[9px] md:text-[10px] text-gray-400 font-medium">Accesos</p>
+      {/* Activity */}
+      <section className="flex flex-col gap-3" aria-labelledby="activity-heading">
+        <h2 id="activity-heading" className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+          Actividad por usuario
+        </h2>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card className="relative overflow-hidden rounded-2xl border border-white bg-gradient-to-b from-white to-gray-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(16,24,40,0.06),0_16px_32px_-20px_rgba(16,24,40,0.22)]">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-emerald-200/30 blur-3xl"
+            />
+            <CardHeader className="relative p-4 md:p-6 pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm md:text-base font-semibold text-gray-900">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_8px_-4px_rgba(16,24,40,0.5)]">
+                  <TrendingUp className="size-3.5" />
+                </span>
+                Usuario más activo
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="relative p-4 md:p-6 pt-0">
+              {topUser ? (
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/80 to-white p-3 md:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_16px_-12px_rgba(16,24,40,0.25)]">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 text-sm font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_6px_12px_-6px_rgba(4,120,87,0.7)]">
+                    1
                   </div>
-                  <div className="w-px h-8 bg-gray-200" />
-                  <div className="text-center px-2">
-                    <p className="text-sm md:text-base font-bold text-red-500 tabular-nums">{topUser.denegados}</p>
-                    <p className="text-[9px] md:text-[10px] text-gray-400 font-medium">Denegados</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-gray-900">{topUser.userName}</p>
+                    <p className="truncate text-xs capitalize text-gray-500">
+                      {topUser.userRole} · {topUser.total} registros
+                    </p>
                   </div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-gray-400 text-sm text-center py-6">No hay datos de usuarios disponibles</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-sm border-gray-200/60 rounded-2xl overflow-hidden">
-          <CardHeader className="p-4 md:p-6 pb-3">
-            <CardTitle className="flex items-center gap-2 text-sm md:text-lg font-bold text-gray-900">
-              <div className="flex items-center justify-center size-8 rounded-lg bg-blue-100">
-                <Activity className="w-4 h-4 text-blue-600" />
-              </div>
-              Historial por Usuario
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 md:p-6 pt-0">
-            <div className="space-y-3 md:space-y-4">
-              {adminOperativoStats.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-2 mb-2 md:mb-3">
-                    <div className="flex items-center justify-center size-6 rounded-md bg-blue-100">
-                      <UserCheck className="w-3 h-3 md:w-4 md:h-4 text-blue-600" />
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="text-center">
+                      <p className="text-sm font-semibold tabular-nums text-emerald-600">{topUser.accedidos}</p>
+                      <p className="text-[10px] font-medium text-gray-400">Accesos</p>
                     </div>
-                    <h3 className="text-xs md:text-sm font-semibold text-blue-700">Admin / Operativo</h3>
-                  </div>
-                  <div className="space-y-2">
-                    {adminOperativoStats.slice(0, 5).map((user, index) => (
-                      <div key={user.userId} className="flex items-center justify-between p-2.5 md:p-3 border rounded-xl bg-blue-50/50 border-blue-100/80 gap-2">
-                        <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0">
-                          <div className="flex items-center justify-center size-7 md:size-8 rounded-lg text-[10px] md:text-sm font-bold shrink-0 bg-blue-100 text-blue-700">
-                            {index + 1}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-xs md:text-sm text-gray-900 truncate">{user.userName}</p>
-                            <p className="text-[10px] md:text-xs text-gray-400 truncate capitalize">{user.userRole}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
-                          <div className="text-center px-1.5">
-                            <p className="font-bold text-xs md:text-sm text-uparsistem-600 tabular-nums">{user.accedidos}</p>
-                            <p className="text-[8px] md:text-[10px] text-gray-400">Acc</p>
-                          </div>
-                          <div className="text-center px-1.5">
-                            <p className="font-bold text-xs md:text-sm text-red-500 tabular-nums">{user.denegados}</p>
-                            <p className="text-[8px] md:text-[10px] text-gray-400">Den</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {bufeteStats.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-2 mb-2 md:mb-3">
-                    <div className="flex items-center justify-center size-6 rounded-md bg-violet-100">
-                      <ChefHat className="w-3 h-3 md:w-4 md:h-4 text-violet-600" />
+                    <div className="h-8 w-px bg-emerald-200/70" />
+                    <div className="text-center">
+                      <p className="text-sm font-semibold tabular-nums text-rose-500">{topUser.denegados}</p>
+                      <p className="text-[10px] font-medium text-gray-400">Denegados</p>
                     </div>
-                    <h3 className="text-xs md:text-sm font-semibold text-violet-600">Bufete</h3>
-                  </div>
-                  <div className="space-y-2">
-                    {bufeteStats.slice(0, 5).map((user, index) => (
-                      <div key={user.userId} className="flex items-center justify-between p-2.5 md:p-3 border rounded-xl bg-violet-50/50 border-violet-100/80 gap-2">
-                        <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0">
-                          <div className="flex items-center justify-center size-7 md:size-8 rounded-lg text-[10px] md:text-sm font-bold shrink-0 bg-violet-100 text-violet-700">
-                            {index + 1}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-xs md:text-sm text-gray-900 truncate">{user.userName}</p>
-                            <p className="text-[10px] md:text-xs text-gray-400 truncate capitalize">{user.userRole}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
-                          <div className="text-center px-1.5">
-                            <p className="font-bold text-xs md:text-sm text-uparsistem-600 tabular-nums">{user.accedidos}</p>
-                            <p className="text-[8px] md:text-[10px] text-gray-400">Acc</p>
-                          </div>
-                          <div className="text-center px-1.5">
-                            <p className="font-bold text-xs md:text-sm text-red-500 tabular-nums">{user.denegados}</p>
-                            <p className="text-[8px] md:text-[10px] text-gray-400">Den</p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
                   </div>
                 </div>
+              ) : (
+                <p className="py-6 text-center text-sm text-gray-400">No hay datos de usuarios disponibles</p>
               )}
+            </CardContent>
+          </Card>
 
-              {adminOperativoStats.length === 0 && bufeteStats.length === 0 && (
-                <p className="text-gray-400 text-sm text-center py-6">
-                  No hay datos de usuarios disponibles
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <Card className="relative overflow-hidden rounded-2xl border border-white bg-gradient-to-b from-white to-gray-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_1px_2px_rgba(16,24,40,0.06),0_16px_32px_-20px_rgba(16,24,40,0.22)]">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-indigo-200/30 blur-3xl"
+            />
+            <CardHeader className="relative p-4 md:p-6 pb-3">
+              <CardTitle className="flex items-center gap-2 text-sm md:text-base font-semibold text-gray-900">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_4px_8px_-4px_rgba(16,24,40,0.5)]">
+                  <Activity className="size-3.5" />
+                </span>
+                Historial por usuario
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="relative p-4 md:p-6 pt-0">
+              <div className="space-y-4">
+                {adminOperativoStats.length > 0 && (
+                  <div>
+                    <div className="mb-2 flex items-center gap-2">
+                      <UserCheck className="size-3.5 text-sky-500" />
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Admin / Operativo</h3>
+                    </div>
+                    <div className="space-y-1.5">
+                      {adminOperativoStats.slice(0, 5).map((user, index) => (
+                        <div
+                          key={user.userId}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-2 transition-colors hover:bg-gray-100/70"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white text-[10px] font-semibold text-gray-500 ring-1 ring-gray-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_-2px_rgba(16,24,40,0.15)]">
+                              {index + 1}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-medium text-gray-900 md:text-sm">{user.userName}</p>
+                              <p className="truncate text-[10px] capitalize text-gray-500 md:text-xs">{user.userRole}</p>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <div className="text-center">
+                              <p className="text-xs font-semibold tabular-nums text-emerald-600 md:text-sm">{user.accedidos}</p>
+                              <p className="text-[10px] text-gray-400">Acc</p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-xs font-semibold tabular-nums text-red-500 md:text-sm">{user.denegados}</p>
+                              <p className="text-[10px] text-gray-400">Den</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {bufeteStats.length > 0 && (
+                  <div>
+                    <div className="mb-2 flex items-center gap-2">
+                      <ChefHat className="size-3.5 text-amber-500" />
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Bufete</h3>
+                    </div>
+                    <div className="space-y-1.5">
+                      {bufeteStats.slice(0, 5).map((user, index) => (
+                        <div
+                          key={user.userId}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50/60 px-2.5 py-2 transition-colors hover:bg-gray-100/70"
+                        >
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white text-[10px] font-semibold text-gray-500 ring-1 ring-gray-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_4px_-2px_rgba(16,24,40,0.15)]">
+                              {index + 1}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-xs font-medium text-gray-900 md:text-sm">{user.userName}</p>
+                              <p className="truncate text-[10px] capitalize text-gray-500 md:text-xs">{user.userRole}</p>
+                            </div>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2.5">
+                            <div className="text-center">
+                              <p className="text-xs font-semibold tabular-nums text-emerald-600 md:text-sm">{user.accedidos}</p>
+                              <p className="text-[10px] text-gray-400">Acc</p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-xs font-semibold tabular-nums text-red-500 md:text-sm">{user.denegados}</p>
+                              <p className="text-[10px] text-gray-400">Den</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {adminOperativoStats.length === 0 && bufeteStats.length === 0 && (
+                  <p className="py-6 text-center text-sm text-gray-400">No hay datos de usuarios disponibles</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </section>
     </div>
   )
 }

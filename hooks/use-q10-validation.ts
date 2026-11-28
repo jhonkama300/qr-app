@@ -76,7 +76,7 @@ export function useQ10Validation() {
           }
         }
       } catch (error: any) {
-        console.error("Error en processQ10Url:", error)
+        
         setQ10Message({ type: "error", text: `Error al validar Q10: ${error.message}` })
         await markQ10Access("N/A", "q10_failed", `Error al validar Q10: ${error.message}`)
         return {

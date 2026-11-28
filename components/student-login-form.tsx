@@ -32,13 +32,13 @@ export default function StudentLoginForm() {
 
       if (student) {
         login(student)
-        console.log("Estudiante autenticado:", student)
+        
         router.push("/student/dashboard")
       } else {
         setError("Número de identificación o contraseña incorrectos")
       }
     } catch (error: any) {
-      console.error("Error de autenticación:", error)
+      
       setError("Error al iniciar sesión. Intenta nuevamente")
     } finally {
       setLoading(false)

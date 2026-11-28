@@ -38,7 +38,7 @@ export function StudentAuthProvider({ children }: { children: React.ReactNode })
         const studentData = JSON.parse(savedStudent)
         setStudent(studentData)
       } catch (error) {
-        console.error("Error al cargar sesión de estudiante:", error)
+        
         localStorage.removeItem("currentStudent")
       }
     }

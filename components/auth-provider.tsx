@@ -67,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem("activeRole", userData.roles[0])
         }
       } catch (error) {
-        console.error("Error al cargar sesión guardada:", error)
+        
         localStorage.removeItem("currentUser")
         localStorage.removeItem("activeRole")
       }
@@ -100,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("activeRole", role)
       // React will automatically re-render all components that use the context
     } else {
-      console.error("Usuario no tiene acceso a este rol:", role)
+      
     }
   }
 

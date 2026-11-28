@@ -91,7 +91,7 @@ export function AccessControl() {
           setAllPersons(personsData)
         },
         (error) => {
-          console.error("Error listening to persons:", error)
+          
           setError("Error al cargar las personas")
         },
       )
@@ -106,7 +106,7 @@ export function AccessControl() {
           setAllInvitados(invitadosData)
         },
         (error) => {
-          console.error("Error listening to invitados:", error)
+          
         },
       )
 
@@ -122,7 +122,7 @@ export function AccessControl() {
           setLoading(false)
         },
         (error) => {
-          console.error("Error listening to access logs:", error)
+          
           setError("Error al cargar los registros de acceso")
           setLoading(false)
         },
@@ -134,7 +134,7 @@ export function AccessControl() {
         logsUnsubscribe()
       }
     } catch (error) {
-      console.error("Error setting up listeners:", error)
+      
       setError("Error al configurar los listeners")
       setLoading(false)
     }
@@ -285,7 +285,7 @@ export function AccessControl() {
       await Promise.all(promises)
       setSelectedToAuthorize(new Set())
     } catch (error) {
-      console.error("Error authorizing:", error)
+      
       setError("Error al autorizar")
     } finally {
       setAuthorizing(false)

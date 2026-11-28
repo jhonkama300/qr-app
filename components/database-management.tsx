@@ -3,11 +3,12 @@
 import type React from "react"
 
 import { useState, useEffect, useRef } from "react"
-import { collection, getDocs, doc, writeBatch, query, where, updateDoc } from "firebase/firestore"
+import { collection, getDocs, doc, writeBatch, query, where, updateDoc, addDoc } from "firebase/firestore"
 import { db } from "@/lib/firebase"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -112,6 +113,17 @@ export function DatabaseManagement() {
   const [cuposToAdd, setCuposToAdd] = useState(1)
   const [addingCupos, setAddingCupos] = useState(false)
 
+  // Registro manual de estudiantes
+  const [isRegisterStudentDialogOpen, setIsRegisterStudentDialogOpen] = useState(false)
+  const [registeringStudent, setRegisteringStudent] = useState(false)
+  const [newStudent, setNewStudent] = useState({
+    identificacion: "",
+    nombre: "",
+    programa: "",
+    puesto: "",
+    cuposExtras: 0,
+  })
+
   const totalPages = Math.ceil(filteredPersons.length / itemsPerPage)
   const startIndex = (currentPage - 1) * itemsPerPage
   const endIndex = startIndex + itemsPerPage
@@ -192,7 +204,7 @@ export function DatabaseManagement() {
       setPersons(personsData)
       setFilteredPersons(personsData)
     } catch (error) {
-      console.error("Error loading persons:", error)
+      
       setError("Error al cargar las personas")
     } finally {
       setLoading(false)
@@ -209,7 +221,7 @@ export function DatabaseManagement() {
       setInvitados(invitadosData)
       setFilteredInvitados(invitadosData)
     } catch (error) {
-      console.error("Error loading invitados:", error)
+      
     }
   }
 
@@ -228,7 +240,7 @@ export function DatabaseManagement() {
       })
       setMesas(mesasData.sort((a, b) => a.numero - b.numero))
     } catch (error) {
-      console.error("Error loading mesas:", error)
+      
     }
   }
 
@@ -287,7 +299,7 @@ export function DatabaseManagement() {
       loadPersons()
       setIsImportDialogOpen(false)
     } catch (error) {
-      console.error("Error importing file:", error)
+      
       setError("Error al importar el archivo")
     } finally {
       setImporting(false)
@@ -358,7 +370,7 @@ export function DatabaseManagement() {
 
       loadPersons()
     } catch (error) {
-      console.error("Error importing cupos extras file:", error)
+      
       setError("Error al importar el archivo de cupos extras")
     } finally {
       setImportingCuposExtras(false)
@@ -416,7 +428,7 @@ export function DatabaseManagement() {
       loadInvitados()
       setIsImportInvitadosDialogOpen(false)
     } catch (error) {
-      console.error("Error importing invitados file:", error)
+      
       setError("Error al importar el archivo de invitados")
     } finally {
       setImportingInvitados(false)
@@ -453,7 +465,7 @@ export function DatabaseManagement() {
       window.alert(`${querySnapshot.size} registros eliminados exitosamente`)
       loadPersons()
     } catch (error) {
-      console.error("Error deleting records:", error)
+      
       window.alert("Error al eliminar los registros")
     } finally {
       setImporting(false)
@@ -487,7 +499,7 @@ export function DatabaseManagement() {
       window.alert(`${querySnapshot.size} invitados eliminados exitosamente`)
       loadInvitados()
     } catch (error) {
-      console.error("Error deleting invitados:", error)
+      
       window.alert("Error al eliminar los invitados")
     } finally {
       setImporting(false)
@@ -522,7 +534,7 @@ export function DatabaseManagement() {
 
       window.alert(`Métricas reiniciadas exitosamente: ${accessLogsSnapshot.size} registros de acceso eliminados`)
     } catch (error) {
-      console.error("Error al reiniciar métricas:", error)
+      
       window.alert("Error al reiniciar las métricas")
     } finally {
       setImporting(false)
@@ -592,7 +604,7 @@ export function DatabaseManagement() {
       setIsResetBufetesDialogOpen(false)
       loadPersons()
     } catch (error) {
-      console.error("Error al reiniciar bufetes:", error)
+      
       window.alert("Error al reiniciar los bufetes. Intenta nuevamente")
     } finally {
       setResetting(false)
@@ -680,7 +692,7 @@ export function DatabaseManagement() {
       setIsResetBufetesDialogOpen(false)
       loadPersons()
     } catch (error) {
-      console.error("Error al reiniciar bufete por mesa:", error)
+      
       window.alert("Error al reiniciar el bufete. Intenta nuevamente")
     } finally {
       setResetting(false)
@@ -715,10 +727,54 @@ export function DatabaseManagement() {
       setCuposToAdd(1)
       loadPersons()
     } catch (error) {
-      console.error("Error adding cupos extras:", error)
+      
       setError("Error al agregar cupos extras")
     } finally {
       setAddingCupos(false)
+    }
+  }
+
+  const handleRegisterStudent = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError("")
+    setSuccess("")
+
+    const identificacion = newStudent.identificacion.trim()
+    const nombre = newStudent.nombre.trim()
+
+    if (!identificacion || !nombre) {
+      setError("La identificación y el nombre son obligatorios")
+      return
+    }
+
+    setRegisteringStudent(true)
+    try {
+      const duplicateQuery = query(collection(db, "personas"), where("identificacion", "==", identificacion))
+      const duplicateSnapshot = await getDocs(duplicateQuery)
+      if (!duplicateSnapshot.empty) {
+        setError(`Ya existe un estudiante con la identificación ${identificacion}`)
+        setRegisteringStudent(false)
+        return
+      }
+
+      await addDoc(collection(db, "personas"), {
+        identificacion,
+        nombre,
+        programa: newStudent.programa.trim(),
+        puesto: newStudent.puesto.trim(),
+        cuposExtras: Math.max(0, Number(newStudent.cuposExtras) || 0),
+        cuposConsumidos: 0,
+        fechaImportacion: new Date().toISOString(),
+      })
+
+      setSuccess(`Estudiante ${nombre} registrado exitosamente`)
+      setIsRegisterStudentDialogOpen(false)
+      setNewStudent({ identificacion: "", nombre: "", programa: "", puesto: "", cuposExtras: 0 })
+      loadPersons()
+    } catch {
+      setError("Error al registrar el estudiante")
+    } finally {
+      setRegisteringStudent(false)
     }
   }
 
@@ -793,6 +849,10 @@ export function DatabaseManagement() {
 
           {/* Acciones */}
           <div className="flex flex-wrap gap-1.5 md:gap-2">
+            <Button onClick={() => { setIsRegisterStudentDialogOpen(true); setError(""); setSuccess("") }} disabled={registeringStudent} size="sm" className="h-8 md:h-9 text-[10px] md:text-xs gap-1 bg-uparsistem-600 hover:bg-uparsistem-700 text-white px-2 md:px-3">
+              <UserPlus className="h-3 w-3 md:h-4 md:w-4 shrink-0" />
+              <span className="truncate">Registrar Estudiante</span>
+            </Button>
             <Button onClick={() => setIsImportDialogOpen(true)} disabled={importing} size="sm" className="h-8 md:h-9 text-[10px] md:text-xs gap-1 bg-uparsistem-600 hover:bg-uparsistem-700 text-white px-2 md:px-3">
               <Upload className="h-3 w-3 md:h-4 md:w-4 shrink-0" />
               <span className="truncate">Importar Excel</span>
@@ -1075,6 +1135,90 @@ export function DatabaseManagement() {
           </Card>
         </>
       )}
+
+      {/* Diálogo para registrar estudiante */}
+      <Dialog open={isRegisterStudentDialogOpen} onOpenChange={setIsRegisterStudentDialogOpen}>
+        <DialogContent className="w-[calc(100vw_-_2rem)] max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle>Registrar Estudiante</DialogTitle>
+            <DialogDescription>
+              Agrega un nuevo graduando a la base de datos. La identificación y el nombre son obligatorios.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleRegisterStudent} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="reg-identificacion">Identificación *</Label>
+              <Input
+                id="reg-identificacion"
+                value={newStudent.identificacion}
+                onChange={(e) => setNewStudent((s) => ({ ...s, identificacion: e.target.value }))}
+                placeholder="Ej: 1234567890"
+                required
+                disabled={registeringStudent}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="reg-nombre">Nombre completo *</Label>
+              <Input
+                id="reg-nombre"
+                value={newStudent.nombre}
+                onChange={(e) => setNewStudent((s) => ({ ...s, nombre: e.target.value }))}
+                placeholder="Ej: JUAN PEREZ GOMEZ"
+                required
+                disabled={registeringStudent}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="reg-programa">Programa académico</Label>
+              <Input
+                id="reg-programa"
+                value={newStudent.programa}
+                onChange={(e) => setNewStudent((s) => ({ ...s, programa: e.target.value }))}
+                placeholder="Ej: INGENIERÍA DE SISTEMAS"
+                disabled={registeringStudent}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-puesto">Puesto</Label>
+                <Input
+                  id="reg-puesto"
+                  value={newStudent.puesto}
+                  onChange={(e) => setNewStudent((s) => ({ ...s, puesto: e.target.value }))}
+                  placeholder="Ej: C92"
+                  disabled={registeringStudent}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="reg-cupos">Cupos extra</Label>
+                <Input
+                  id="reg-cupos"
+                  type="number"
+                  min={0}
+                  value={newStudent.cuposExtras}
+                  onChange={(e) => setNewStudent((s) => ({ ...s, cuposExtras: Number(e.target.value) || 0 }))}
+                  disabled={registeringStudent}
+                />
+              </div>
+            </div>
+            <DialogFooter className="gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setIsRegisterStudentDialogOpen(false)} disabled={registeringStudent}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={registeringStudent} className="bg-uparsistem-600 hover:bg-uparsistem-700 text-white">
+                {registeringStudent ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Registrando...
+                  </>
+                ) : (
+                  "Registrar"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* Diálogo de importar estudiantes */}
       <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>

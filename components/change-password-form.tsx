@@ -54,7 +54,7 @@ export default function ChangePasswordForm() {
         router.push("/")
       }
     } catch (error: any) {
-      console.error("Error al cambiar contraseña:", error)
+      
       setError("Error al cambiar la contraseña. Intenta nuevamente")
     } finally {
       setLoading(false)

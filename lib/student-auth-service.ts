@@ -53,7 +53,7 @@ export const validateStudentLogin = async (identificacion: string, password: str
       mesaAsignada: studentData.mesaAsignada,
     }
   } catch (error) {
-    console.error("Error al validar login de estudiante:", error)
+    
     return null
   }
 }
@@ -82,7 +82,7 @@ export const getStudentInfo = async (identificacion: string): Promise<StudentUse
       mesaAsignada: studentData.mesaAsignada,
     }
   } catch (error) {
-    console.error("Error al obtener información del estudiante:", error)
+    
     return null
   }
 }

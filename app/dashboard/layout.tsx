@@ -21,10 +21,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { LogOut, Home, Scan, DoorOpen, Table, Utensils, Users, Database, Package, Shield, Check, Scale, Eye } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useRouter } from "next/navigation"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useIsMobile } from "@/hooks/use-mobile"
 
 const viewConfig: Record<string, { icon: React.ElementType; title: string }> = {
@@ -40,6 +47,27 @@ const viewConfig: Record<string, { icon: React.ElementType; title: string }> = {
   "/dashboard/mesas-bufete": { icon: Utensils, title: "Mesas Bufete" },
 }
 
+const roleLabels: Record<string, string> = {
+  administrador: "Admin",
+  bufete: "Bufete",
+  consultor: "Consultor",
+  operativo: "Operativo",
+}
+
+const roleIcons: Record<string, React.ElementType> = {
+  administrador: Shield,
+  bufete: Scale,
+  consultor: Eye,
+  operativo: Users,
+}
+
+const roleIconColors: Record<string, string> = {
+  administrador: "text-uparsistem-600",
+  bufete: "text-emerald-600",
+  consultor: "text-purple-600",
+  operativo: "text-blue-600",
+}
+
 export default function DashboardLayout({
   children,
 }: {
@@ -50,6 +78,8 @@ export default function DashboardLayout({
   const pathname = usePathname()
   const isMobile = useIsMobile()
   const [showLogoutModal, setShowLogoutModal] = useState(false)
+  const prevRoleRef = useRef(activeRole)
+  const roleInitializedRef = useRef(false)
 
   useEffect(() => {
     if (!loading && !user) router.push("/")
@@ -58,6 +88,26 @@ export default function DashboardLayout({
   useEffect(() => {
     if (!loading && activeRole === "consultor" && pathname !== "/dashboard/consultas") {
       router.push("/dashboard/consultas")
+    }
+  }, [loading, activeRole, pathname, router])
+
+  useEffect(() => {
+    if (loading || !activeRole) return
+
+    // No redirige en la carga inicial del rol; solo cuando el usuario cambia de rol.
+    if (!roleInitializedRef.current) {
+      roleInitializedRef.current = true
+      prevRoleRef.current = activeRole
+      return
+    }
+
+    if (prevRoleRef.current === activeRole) return
+    prevRoleRef.current = activeRole
+
+    if (activeRole === "administrador") {
+      if (pathname !== "/dashboard") router.replace("/dashboard")
+    } else if ((activeRole === "operativo" || activeRole === "bufete") && pathname !== "/dashboard/escanear") {
+      router.replace("/dashboard/escanear")
     }
   }, [loading, activeRole, pathname, router])
 
@@ -78,38 +128,60 @@ export default function DashboardLayout({
   if (!user) return null
 
   const currentView = viewConfig[pathname] || viewConfig["/dashboard"]
+  const ActiveRoleIcon = roleIcons[activeRole ?? ""] ?? Users
+  const activeRoleColor = roleIconColors[activeRole ?? ""] ?? "text-gray-500"
 
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-14 md:h-16 shrink-0 items-center border-b border-gray-100 bg-white/80 backdrop-blur-sm px-4 md:px-6">
+        <header className="flex h-14 md:h-16 shrink-0 items-center gap-3 border-b border-gray-200/70 bg-white/90 px-3.5 md:px-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] backdrop-blur-md">
           {isMobile ? (
             <>
-              <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-uparsistem-500 to-uparsistem-600 shadow-sm shadow-uparsistem-500/20 shrink-0">
-                  <img src="/logo.webp" alt="Uparsistem" className="h-6 w-auto brightness-0 invert" />
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-uparsistem-600 to-uparsistem-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_-2px_rgba(40,107,4,0.5)]">
+                  <img src="/logo.webp" alt="Uparsistem" className="h-5 w-auto brightness-0 invert" />
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-sm font-bold text-gray-900 truncate">{currentView.title}</h1>
-                  <p className="text-[10px] text-gray-400 font-medium">Uparsistem</p>
+                  <h1 className="truncate text-[15px] font-semibold leading-tight tracking-tight text-gray-900">
+                    {currentView.title}
+                  </h1>
+                  <p className="text-[11px] font-medium leading-tight text-gray-400">Uparsistem</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium ${
-                  activeRole === "administrador"
-                    ? "bg-uparsistem-50 text-uparsistem-700 border-uparsistem-200"
-                    : activeRole === "bufete"
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                      : activeRole === "consultor"
-                        ? "bg-purple-50 text-purple-700 border-purple-200"
-                        : "bg-blue-50 text-blue-700 border-blue-200"
-                }`}>
-                  {activeRole === "administrador" ? "Admin" : activeRole === "bufete" ? "Bufete" : activeRole === "consultor" ? "Consultor" : "Operativo"}
-                </span>
+                {availableRoles.length > 1 ? (
+                  <Select
+                    value={activeRole ?? undefined}
+                    onValueChange={(value) => switchRole(value as (typeof availableRoles)[number])}
+                  >
+                    <SelectTrigger className="h-8 w-auto gap-1 rounded-lg border-gray-200/70 bg-white/70 px-2.5 text-xs font-medium text-gray-600 shadow-none hover:bg-white focus:ring-2 focus:ring-uparsistem-500/30 focus:ring-offset-0 [&>span]:line-clamp-none">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent align="end" className="rounded-xl">
+                      {availableRoles.map((role) => {
+                        const RoleIcon = roleIcons[role] ?? Users
+                        return (
+                          <SelectItem key={role} value={role} className="text-xs">
+                            <span className="flex items-center gap-2">
+                              <RoleIcon className={`size-3.5 ${roleIconColors[role] ?? "text-gray-500"}`} />
+                              {roleLabels[role] ?? role}
+                            </span>
+                          </SelectItem>
+                        )
+                      })}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <span className="flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                    <ActiveRoleIcon className={`size-3 ${activeRoleColor}`} />
+                    {roleLabels[activeRole ?? ""] ?? activeRole}
+                  </span>
+                )}
+                <span className="h-6 w-px bg-gray-200" />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <button className="flex items-center justify-center size-8 rounded-xl bg-gradient-to-br from-uparsistem-500 to-uparsistem-600 text-white text-xs font-bold shadow-sm shadow-uparsistem-500/20 shrink-0">
+                    <button className="flex items-center justify-center size-8 rounded-lg bg-gradient-to-br from-uparsistem-600 to-uparsistem-700 text-white text-xs font-bold ring-2 ring-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_-2px_rgba(40,107,4,0.5)] shrink-0">
                       {(fullName || user?.idNumber || "U")[0].toUpperCase()}
                     </button>
                   </DropdownMenuTrigger>
@@ -118,30 +190,6 @@ export default function DashboardLayout({
                       <p className="text-sm font-semibold truncate text-gray-900">{fullName || "Usuario"}</p>
                       <p className="text-xs text-gray-400">ID: {user?.idNumber || ""}</p>
                     </div>
-                    {availableRoles.length > 1 && (
-                      <>
-                        <div className="px-3 pt-2.5 pb-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Cambiar Rol</div>
-                        {availableRoles.map((role) => {
-                          const isActive = role === activeRole
-                          const RoleIcon = role === "administrador" ? Shield : role === "bufete" ? Scale : role === "consultor" ? Eye : Users
-                          const roleGrad = role === "administrador" ? "from-uparsistem-500 to-uparsistem-600" : role === "bufete" ? "from-emerald-500 to-green-600" : role === "consultor" ? "from-purple-500 to-purple-600" : "from-blue-500 to-indigo-600"
-                          return (
-                            <DropdownMenuItem
-                              key={role}
-                              onClick={() => switchRole(role)}
-                              disabled={isActive}
-                              className="gap-2.5 py-2 cursor-pointer rounded-lg"
-                            >
-                              <div className={`flex size-6 items-center justify-center rounded-lg bg-gradient-to-br ${roleGrad} text-white shrink-0 shadow-sm`}>
-                                <RoleIcon className="size-3" />
-                              </div>
-                              <span className="flex-1 capitalize text-sm">{role}</span>
-                              {isActive && <Check className="size-3.5 text-uparsistem-600" />}
-                            </DropdownMenuItem>
-                          )
-                        })}
-                      </>
-                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setShowLogoutModal(true)} className="gap-2.5 text-red-600 focus:text-red-600 rounded-lg mt-1">
                       <LogOut className="size-4" />
@@ -152,19 +200,20 @@ export default function DashboardLayout({
               </div>
             </>
           ) : (
-            <div className="flex items-center gap-3 w-full">
-              <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-uparsistem-500 to-uparsistem-600 shadow-sm shadow-uparsistem-500/20 shrink-0">
-                <img src="/logo.webp" alt="Uparsistem" className="h-6 w-auto brightness-0 invert" />
+            <div className="flex w-full items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-uparsistem-600 to-uparsistem-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_-2px_rgba(40,107,4,0.5)]">
+                <img src="/logo.webp" alt="Uparsistem" className="h-5 w-auto brightness-0 invert" />
               </div>
               <div className="min-w-0 flex-1">
-                <h1 className="text-sm font-bold text-gray-900 truncate">{currentView.title}</h1>
-                <p className="text-[10px] text-gray-400 font-medium">Uparsistem · Control de Acceso</p>
+                <h1 className="truncate text-base font-semibold leading-tight tracking-tight text-gray-900">{currentView.title}</h1>
+                <p className="text-[11px] font-medium leading-tight text-gray-400">Uparsistem · Control de Acceso</p>
               </div>
+              <span className="h-7 w-px bg-gray-200" />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-gray-50 transition-colors shrink-0">
-                    <span className="text-sm text-gray-500 font-medium hidden lg:block">{fullName || ""}</span>
-                    <div className="flex items-center justify-center size-8 rounded-xl bg-gradient-to-br from-uparsistem-500 to-uparsistem-600 text-white text-xs font-bold shadow-sm shadow-uparsistem-500/20 shrink-0">
+                  <button className="flex shrink-0 items-center gap-2.5 rounded-lg py-1 pl-1 pr-1.5 transition-colors hover:bg-gray-50">
+                    <span className="hidden text-sm font-medium text-gray-600 lg:block">{fullName || ""}</span>
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-uparsistem-600 to-uparsistem-700 text-xs font-bold text-white ring-2 ring-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_2px_6px_-2px_rgba(40,107,4,0.5)]">
                       {(fullName || user?.idNumber || "U")[0].toUpperCase()}
                     </div>
                   </button>

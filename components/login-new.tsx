@@ -21,6 +21,12 @@ import {
   Briefcase,
   Shield,
   ArrowRight,
+  X,
+  Check,
+  ScanLine,
+  Utensils,
+  ClipboardCheck,
+  Ticket,
 } from "lucide-react"
 import { checkIdType, validateLogin, changePassword } from "@/lib/auth-service"
 import { useAuth } from "@/components/auth-provider"
@@ -196,9 +202,31 @@ export function LoginNew() {
   const calculateCuposDisponibles = () => { const t = calculateTotalCupos(); return Math.max(0, t - (studentData?.cuposConsumidos || 0)) }
   const calculateAcompanantes = () => { if (!studentData) return 0; if (studentData.esInvitado) return 0; return 1 + (studentData.cuposExtras || 0) }
 
+  const studentAccent = studentData?.esInvitado
+    ? {
+        header: "bg-gradient-to-br from-sky-500 via-sky-600 to-blue-700",
+        avatarBg: "bg-sky-50 text-sky-600 ring-1 ring-sky-100",
+        softCard: "border-sky-200 bg-sky-50/60",
+        tag: "border-sky-200 text-sky-700",
+        icon: "from-sky-500 to-blue-600",
+        tab: "from-sky-600 to-blue-700",
+        qrPill: "bg-sky-50 text-sky-700",
+        button: "from-sky-500 to-blue-600 shadow-sky-500/25",
+      }
+    : {
+        header: "bg-gradient-to-br from-uparsistem-500 via-uparsistem-600 to-uparsistem-700",
+        avatarBg: "bg-uparsistem-50 text-uparsistem-600 ring-1 ring-uparsistem-100",
+        softCard: "border-uparsistem-200 bg-uparsistem-50/60",
+        tag: "border-uparsistem-200 text-uparsistem-700",
+        icon: "from-uparsistem-500 to-uparsistem-700",
+        tab: "from-uparsistem-600 to-uparsistem-700",
+        qrPill: "bg-uparsistem-50 text-uparsistem-700",
+        button: "from-uparsistem-500 to-uparsistem-700 shadow-uparsistem-500/25",
+      }
+
   return (
     <>
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 sm:p-6">
+      <div className="min-h-screen flex items-center justify-center overflow-x-hidden bg-slate-50 p-4 sm:p-6">
         <div className="w-full max-w-md animate-login-entrance">
           <div className="bg-white rounded-3xl shadow-xl shadow-uparsistem-500/10 border border-slate-100 overflow-hidden">
             <div className="flex flex-col items-center gap-3 pt-8 pb-2 px-8">
@@ -349,126 +377,149 @@ export function LoginNew() {
 
       {/* ====== Student/Invitado Modal ====== */}
       <Dialog open={showStudentModal} onOpenChange={setShowStudentModal}>
-        <DialogContent className="w-[94vw] max-w-[400px] p-0 bg-white rounded-2xl shadow-xl border-slate-100 overflow-y-auto max-h-[90vh]">
-          <DialogHeader className={`px-4 py-3 rounded-t-2xl border-b ${
-            studentData?.esInvitado ? "bg-violet-600 border-violet-700" : "bg-uparsistem-600 border-uparsistem-700"
-          } text-white`}>
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-xl bg-white/10 border border-white/20 shrink-0">
-                {studentData?.esInvitado ? <UserPlus className="w-5 h-5" /> : <GraduationCap className="w-5 h-5" />}
+        <DialogContent className="w-[calc(100vw_-_1rem)] max-w-[420px] gap-0 p-0 bg-white rounded-3xl sm:rounded-3xl shadow-2xl border-slate-100 overflow-y-auto overflow-x-hidden max-h-[90dvh] max-sm:inset-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:w-screen max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0">
+          <DialogHeader className={`relative overflow-hidden rounded-t-3xl border-0 px-4 pb-10 pt-4 text-white ${studentAccent.header}`}>
+            <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-40 rounded-full bg-white/10" />
+            <div aria-hidden className="pointer-events-none absolute -left-8 top-10 size-24 rounded-full bg-black/5" />
+            <div aria-hidden className="pointer-events-none absolute -bottom-16 right-6 size-40 rounded-full bg-black/10" />
+
+            <div className="relative flex items-center gap-3">
+              <div className="relative shrink-0">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30">
+                  {studentData?.esInvitado ? <UserPlus className="size-6" /> : <GraduationCap className="size-6" />}
+                </div>
+                <span className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-white text-uparsistem-600 ring-2 ring-uparsistem-500">
+                  <Check className="size-3" strokeWidth={3} />
+                </span>
               </div>
-              <div className="min-w-0">
-                <DialogTitle className="text-base sm:text-lg font-bold tracking-tight truncate">
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-left text-lg font-extrabold tracking-tight sm:text-xl">
                   {studentData?.esInvitado ? "Invitado Verificado" : "Graduando Verificado"}
                 </DialogTitle>
-                <DialogDescription className="text-white/70 text-xs mt-0.5 truncate">
+                <DialogDescription className="mt-0.5 text-left text-xs text-white/80">
                   {studentData?.esInvitado ? "Información del invitado al evento" : "Información y estado de cupos"}
                 </DialogDescription>
+              </div>
+              <div className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-white/15 ring-2 ring-white/40 sm:flex">
+                <Check className="size-6" strokeWidth={3} />
               </div>
             </div>
           </DialogHeader>
 
           {studentData && (
-            <div className="px-4 py-3 space-y-3">
-              <div className="flex flex-col items-center min-w-0">
-                <div className="min-w-0 w-full text-center">
-                  <p className="text-lg font-bold text-slate-900 truncate">{studentData.nombre}</p>
-                  <div className="flex items-center justify-center gap-1.5 text-base text-slate-500 font-mono">
-                    <CreditCard className="w-3 h-3 shrink-0" />
-                    <span>{studentData.identificacion}</span>
+            <div className="relative -mt-5 min-w-0 rounded-t-3xl bg-white px-4 pb-4 pt-5">
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className={`flex size-14 shrink-0 items-center justify-center rounded-full ${studentAccent.avatarBg}`}>
+                    {studentData.esInvitado ? <UserPlus className="size-7" /> : <User className="size-7" />}
+                  </div>
+                  <div className="h-10 w-px shrink-0 bg-slate-200" />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-base font-extrabold uppercase leading-tight text-slate-900 sm:text-lg">
+                      {studentData.nombre}
+                    </p>
+                    <span className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                      <CreditCard className="size-3 shrink-0" />
+                      <span className="break-all">ID: {studentData.identificacion}</span>
+                    </span>
                   </div>
                 </div>
-                {studentData.esInvitado && (
-                  <Badge variant="outline" className="shrink-0 border-violet-200 bg-violet-50 text-violet-700 text-xs mt-1">Invitado</Badge>
-                )}
-              </div>
 
-              <div className="space-y-2">
-                {studentData.esInvitado ? (
-                  <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 min-w-0">
-                    <div className="bg-violet-100 rounded-md p-1.5 shrink-0"><Briefcase className="w-4 h-4 text-violet-600" /></div>
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-500 font-medium">Puesto</p>
-                      <p className="text-sm font-semibold text-slate-900 truncate">{studentData.puesto || "No especificado"}</p>
+                <div className={`relative rounded-2xl border p-3 ${studentAccent.softCard}`}>
+                  <span className={`absolute -top-2.5 left-3 rounded-full border bg-white px-2 py-0.5 text-[10px] font-semibold ${studentAccent.tag}`}>
+                    {studentData.esInvitado ? "Puesto" : "Programa Académico"}
+                  </span>
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm ${studentAccent.icon}`}>
+                      {studentData.esInvitado ? <Briefcase className="size-5" /> : <BookOpen className="size-5" />}
                     </div>
+                    <p className="min-w-0 flex-1 break-words text-sm font-bold leading-snug text-slate-900">
+                      {studentData.esInvitado ? studentData.puesto || "No especificado" : studentData.programa}
+                    </p>
                   </div>
-                ) : (
-                  <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 min-w-0">
-                    <div className="bg-uparsistem-100 rounded-md p-1.5 shrink-0"><BookOpen className="w-4 h-4 text-uparsistem-600" /></div>
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-500 font-medium">Programa Académico</p>
-                      <p className="text-sm font-semibold text-slate-900 truncate">{studentData.programa}</p>
-                    </div>
-                  </div>
-                )}
+                </div>
+
                 {!studentData.esInvitado && studentData.puesto && (
-                  <div className="flex items-center gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 min-w-0">
-                    <div className="bg-blue-100 rounded-md p-1.5 shrink-0"><MapPin className="w-4 h-4 text-blue-600" /></div>
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-500 font-medium">Puesto Asignado</p>
-                      <p className="text-sm font-bold text-slate-900 truncate">{studentData.puesto}</p>
+                  <div className="flex overflow-hidden rounded-2xl border-2 border-uparsistem-400 bg-white shadow-sm">
+                    <div className="flex items-center gap-2 bg-gradient-to-br from-sky-600 to-blue-500 px-3 py-2.5 text-white">
+                      <MapPin className="size-5 shrink-0" />
+                      <div className="text-xs font-bold leading-tight">
+                        <p>Puesto</p>
+                        <p>Asignado</p>
+                      </div>
+                    </div>
+                    <div className="flex min-w-0 flex-1 items-center justify-center px-4 py-2">
+                      <p className="truncate text-2xl font-extrabold tracking-tight text-uparsistem-700">{studentData.puesto}</p>
                     </div>
                   </div>
                 )}
+
+                {qrCodeUrl && (
+                  <div className="flex flex-col items-center">
+                    <button type="button" onClick={() => setShowQrPreview(true)} className="relative rounded-2xl bg-white p-2">
+                      <span aria-hidden className="pointer-events-none absolute left-0 top-0 size-4 rounded-tl-lg border-l-2 border-t-2 border-uparsistem-400" />
+                      <span aria-hidden className="pointer-events-none absolute right-0 top-0 size-4 rounded-tr-lg border-r-2 border-t-2 border-uparsistem-400" />
+                      <span aria-hidden className="pointer-events-none absolute bottom-0 left-0 size-4 rounded-bl-lg border-b-2 border-l-2 border-uparsistem-400" />
+                      <span aria-hidden className="pointer-events-none absolute bottom-0 right-0 size-4 rounded-br-lg border-b-2 border-r-2 border-uparsistem-400" />
+                      <img src={qrCodeUrl} alt="QR Code" className="size-28 rounded-lg" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowQrPreview(true)}
+                      className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold ${studentAccent.qrPill}`}
+                    >
+                      <ScanLine className="size-3.5" /> Toca para ampliar el QR
+                    </button>
+                    <p className="mt-1 text-[11px] text-slate-400">Presenta en la entrada o el bufete</p>
+                  </div>
+                )}
+
+                <div className="relative mt-1 rounded-2xl border border-slate-200 bg-white p-3 pt-4">
+                  <div className={`absolute -top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r px-2.5 py-1 text-[11px] font-bold text-white shadow-sm ${studentAccent.tab}`}>
+                    <Utensils className="size-3.5" /> Estado de Bufete
+                  </div>
+                  <div className="mt-2 grid min-w-0 grid-cols-3 gap-2">
+                    <div className="min-w-0 rounded-xl bg-sky-50 p-2 text-center ring-1 ring-sky-100">
+                      <GraduationCap className="mx-auto size-4 text-sky-600" />
+                      <p className="mt-1 text-[10px] font-medium leading-tight text-slate-500 break-words">
+                        {studentData.esInvitado ? "Cupo Único" : "Grad. + Acomp."}
+                      </p>
+                      <p className="mt-0.5 text-xl font-extrabold text-slate-900">
+                        {studentData.esInvitado ? "1" : `1+${calculateAcompanantes()}`}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-rose-50 p-2 text-center ring-1 ring-rose-100">
+                      <ClipboardCheck className="mx-auto size-4 text-rose-500" />
+                      <p className="mt-1 text-[10px] font-medium leading-tight text-slate-500 break-words">Consumidos</p>
+                      <p className="mt-0.5 text-xl font-extrabold text-rose-500">{studentData.cuposConsumidos || 0}</p>
+                    </div>
+                    <div className="min-w-0 rounded-xl bg-emerald-50 p-2 text-center ring-1 ring-emerald-100">
+                      <Ticket className="mx-auto size-4 text-emerald-600" />
+                      <p className="mt-1 text-[10px] font-medium leading-tight text-slate-500 break-words">Disponibles</p>
+                      <p className="mt-0.5 text-xl font-extrabold text-emerald-600">{calculateCuposDisponibles()}</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="shrink-0 text-[11px] font-medium text-slate-500">Uso de cupos</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-uparsistem-500 transition-all duration-500"
+                        style={{ width: `${Math.min(100, ((studentData.cuposConsumidos || 0) / calculateTotalCupos()) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="shrink-0 rounded-full border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                      {studentData.cuposConsumidos || 0} / {calculateTotalCupos()}
+                    </span>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => { setShowStudentModal(false); setStudentData(null); setIdNumber(""); setQrCodeUrl("") }}
+                  className={`h-11 w-full rounded-full bg-gradient-to-r text-sm font-bold text-white shadow-lg transition-all duration-200 active:scale-[0.98] ${studentAccent.button}`}
+                >
+                  <X className="mr-1.5 size-4" /> Cerrar
+                </Button>
               </div>
-
-              {qrCodeUrl && (
-                <div className="flex flex-col items-center">
-                  <button
-                    type="button"
-                    onClick={() => setShowQrPreview(true)}
-                    className="p-1.5 bg-white rounded-xl border-2 border-dashed border-slate-200 shadow-sm hover:border-uparsistem-400 hover:shadow-md transition-all cursor-pointer active:scale-95"
-                  >
-                    <img src={qrCodeUrl} alt="QR Code" className="w-24 h-24 sm:w-28 sm:h-28" />
-                  </button>
-                  <p className="mt-1 text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider text-center">Toca para ampliar el QR</p>
-                <p className="text-[10px] text-slate-400 text-center mt-0.5">Presenta en la entrada o el bufete</p>
-                </div>
-              )}
-
-              <div className="bg-slate-50 border border-slate-100 rounded-lg p-3">
-                <div className="flex items-center gap-2 mb-2">
-                  <Briefcase className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <h4 className="text-xs font-bold text-slate-900">Estado de Bufete</h4>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center mb-2">
-                  <div className="bg-white rounded-md p-1.5 sm:p-2 border border-slate-100">
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 leading-tight">{studentData.esInvitado ? "Cupo Único" : "Grad. + Acomp."}</p>
-                    <p className="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">{studentData.esInvitado ? "1" : `1+${calculateAcompanantes()}`}</p>
-                  </div>
-                  <div className="bg-white rounded-md p-1.5 sm:p-2 border border-slate-100">
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 leading-tight">Consumidos</p>
-                    <p className="text-base sm:text-lg font-extrabold text-red-500 mt-0.5">{studentData.cuposConsumidos || 0}</p>
-                  </div>
-                  <div className="bg-white rounded-md p-1.5 sm:p-2 border border-slate-100">
-                    <p className="text-[10px] sm:text-[11px] text-slate-500 leading-tight">Disponibles</p>
-                    <p className="text-base sm:text-lg font-extrabold text-uparsistem-600 mt-0.5">{calculateCuposDisponibles()}</p>
-                  </div>
-                </div>
-
-                <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className="bg-uparsistem-500 h-full rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(100, ((studentData.cuposConsumidos || 0) / calculateTotalCupos()) * 100)}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[10px] sm:text-[11px] text-slate-400 mt-1 font-medium">
-                  <span>Uso de cupos</span>
-                  <span>{studentData.cuposConsumidos || 0} / {calculateTotalCupos()}</span>
-                </div>
-              </div>
-
-              <Button
-                onClick={() => { setShowStudentModal(false); setStudentData(null); setIdNumber(""); setQrCodeUrl("") }}
-                className={`w-full h-10 sm:h-11 text-sm font-semibold rounded-xl transition-all duration-200 active:scale-[0.98] shadow-md ${
-                  studentData.esInvitado
-                    ? "bg-violet-600 hover:bg-violet-700 text-white shadow-violet-200"
-                    : "bg-uparsistem-600 hover:bg-uparsistem-700 text-white shadow-uparsistem-200"
-                }`}
-              >
-                Cerrar
-              </Button>
             </div>
           )}
         </DialogContent>
@@ -551,7 +602,7 @@ export function LoginNew() {
 
       {/* ====== QR Preview ====== */}
       <Dialog open={showQrPreview} onOpenChange={setShowQrPreview}>
-        <DialogContent className="max-w-[90vw] sm:max-w-[360px] bg-white rounded-2xl shadow-xl border-slate-100 p-6">
+        <DialogContent className="w-[calc(100vw_-_2rem)] max-w-[360px] overflow-x-hidden bg-white rounded-2xl shadow-xl border-slate-100 p-6">
           <DialogHeader>
             <DialogTitle className="text-center text-lg font-bold text-slate-900">Código QR</DialogTitle>
             <DialogDescription className="text-center text-sm text-slate-500">

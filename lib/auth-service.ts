@@ -70,7 +70,7 @@ export const validateLogin = async (idNumber: string, password: string): Promise
       hasDefaultPassword,
     }
   } catch (error) {
-    console.error("Error al validar login:", error)
+    
     return null
   }
 }
@@ -110,7 +110,7 @@ export const createUser = async (
 
     return true
   } catch (error) {
-    console.error("Error al crear usuario:", error)
+    
     throw error
   }
 }
@@ -123,7 +123,7 @@ export const resetUserPassword = async (userId: string): Promise<boolean> => {
     })
     return true
   } catch (error) {
-    console.error("Error al restaurar contraseña:", error)
+    
     throw error
   }
 }
@@ -136,7 +136,7 @@ export const changePassword = async (userId: string, newPassword: string): Promi
     })
     return true
   } catch (error) {
-    console.error("Error al cambiar contraseña:", error)
+    
     throw error
   }
 }
@@ -148,7 +148,7 @@ export const checkUserExists = async (idNumber: string): Promise<boolean> => {
     const querySnapshot = await getDocs(q)
     return !querySnapshot.empty
   } catch (error) {
-    console.error("Error al verificar usuario:", error)
+    
     return false
   }
 }
@@ -157,16 +157,16 @@ export const checkIdType = async (
   idNumber: string,
 ): Promise<{ type: "admin" | "student" | "invitado" | "none"; userData?: any }> => {
   try {
-    console.log("[v0] Verificando tipo de ID:", idNumber)
+    
 
     const usersQuery = query(collection(db, "users"), where("idNumber", "==", idNumber))
     const usersSnapshot = await getDocs(usersQuery)
 
-    console.log("[v0] Usuarios encontrados:", usersSnapshot.size)
+    
 
     if (!usersSnapshot.empty) {
       const userData = usersSnapshot.docs[0].data()
-      console.log("[v0] Usuario admin encontrado:", userData)
+      
 
       let roles: ("administrador" | "operativo" | "bufete" | "consultor")[]
       if (Array.isArray(userData.roles)) {
@@ -192,11 +192,11 @@ export const checkIdType = async (
     const studentsQuery = query(collection(db, "personas"), where("identificacion", "==", idNumber))
     const studentsSnapshot = await getDocs(studentsQuery)
 
-    console.log("[v0] Estudiantes encontrados:", studentsSnapshot.size)
+    
 
     if (!studentsSnapshot.empty) {
       const studentData = studentsSnapshot.docs[0].data()
-      console.log("[v0] Estudiante encontrado:", studentData)
+      
       return {
         type: "student",
         userData: {
@@ -214,11 +214,11 @@ export const checkIdType = async (
     const invitadosQuery = query(collection(db, "invitados"), where("identificacion", "==", idNumber))
     const invitadosSnapshot = await getDocs(invitadosQuery)
 
-    console.log("[v0] Invitados encontrados:", invitadosSnapshot.size)
+    
 
     if (!invitadosSnapshot.empty) {
       const invitadoData = invitadosSnapshot.docs[0].data()
-      console.log("[v0] Invitado encontrado:", invitadoData)
+      
       return {
         type: "invitado",
         userData: {
@@ -233,10 +233,10 @@ export const checkIdType = async (
       }
     }
 
-    console.log("[v0] No se encontró ningún usuario con ID:", idNumber)
+    
     return { type: "none" }
   } catch (error) {
-    console.error("[v0] Error al verificar tipo de ID:", error)
+    
     return { type: "none" }
   }
 }

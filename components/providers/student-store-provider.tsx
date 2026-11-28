@@ -96,7 +96,7 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
         return defaultInventory
       }
     } catch (error) {
-      console.error("Error al obtener inventario:", error)
+      
       throw error
     }
   }, [])
@@ -107,7 +107,7 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       const currentInventory = await getMealInventory()
 
       if (currentInventory.comidasDisponibles < quantity) {
-        console.error("[v0] No hay suficientes comidas disponibles en el inventario")
+        
         return false
       }
 
@@ -119,10 +119,10 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       }
 
       await setDoc(inventoryRef, updatedInventory)
-      console.log("[v0] Inventario actualizado:", updatedInventory)
+      
       return true
     } catch (error) {
-      console.error("Error al decrementar inventario:", error)
+      
       return false
     }
   }, [getMealInventory])
@@ -139,14 +139,14 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       const mesaData = mesasSnapshot.docs[0].data()
       return mesaData.activa === true
     } catch (error) {
-      console.error("Error al verificar estado de mesa:", error)
+      
       return false
     }
   }, [])
 
   const checkIfAlreadyScanned = useCallback(async (identificacion: string): Promise<boolean> => {
     try {
-      console.log("[v0] Verificando si el usuario ya fue escaneado:", identificacion)
+      
       const q = query(
         collection(db, "access_logs"),
         where("identificacion", "==", identificacion),
@@ -155,28 +155,28 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       const querySnapshot = await getDocs(q)
 
       const alreadyScanned = !querySnapshot.empty
-      console.log("[v0] Usuario ya escaneado:", alreadyScanned)
+      
       return alreadyScanned
     } catch (error) {
-      console.error("Error al verificar si el usuario ya fue escaneado:", error)
+      
       return false
     }
   }, [])
 
   const getStudentById = useCallback(async (identificacion: string): Promise<Student | null> => {
     try {
-      console.log("Buscando estudiante por identificación:", identificacion)
+      
       const q = query(collection(db, "personas"), where("identificacion", "==", identificacion))
       const querySnapshot = await getDocs(q)
 
       if (querySnapshot.empty) {
-        console.log("Estudiante no encontrado:", identificacion)
+        
         return null
       }
 
       const doc = querySnapshot.docs[0]
       const studentData = doc.data()
-      console.log("Estudiante encontrado:", studentData.nombre)
+      
       return {
         id: doc.id, // Firestore document ID
         puesto: studentData.puesto,
@@ -187,14 +187,14 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
         cuposConsumidos: studentData.cuposConsumidos || 0, // Incluir cupos consumidos
       } as Student
     } catch (error) {
-      console.error("Error al obtener estudiante por ID:", error)
+      
       return null
     }
   }, [])
 
   const checkAccessGranted = useCallback(async (identificacion: string): Promise<boolean> => {
     try {
-      console.log("[v0] Verificando si el estudiante tiene acceso concedido:", identificacion)
+      
       const q = query(
         collection(db, "access_logs"),
         where("identificacion", "==", identificacion),
@@ -203,10 +203,10 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       const querySnapshot = await getDocs(q)
 
       const hasAccess = !querySnapshot.empty
-      console.log("[v0] Estudiante tiene acceso concedido:", hasAccess)
+      
       return hasAccess
     } catch (error) {
-      console.error("Error al verificar acceso concedido:", error)
+      
       return false
     }
   }, [])
@@ -274,7 +274,7 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           cuposTotales,
         }
       } catch (error) {
-        console.error("Error al validar acceso:", error)
+        
         return { valid: false, message: "Error al validar el acceso" }
       }
     },
@@ -291,7 +291,7 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
       quantity: number = 1,
     ) => {
       try {
-        console.log("[v0] UserInfo recibido en markStudentAccess:", userInfo)
+        
 
         const shouldConsumeCupo =
           userInfo?.userRole === "bufete" && userInfo?.mesaAsignada !== undefined && userInfo?.mesaAsignada !== null
@@ -313,12 +313,10 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
             await updateDoc(doc(db, "personas", student.id), {
               cuposConsumidos: cuposConsumidos,
             })
-            console.log(`[v0] ${quantity} comida(s) consumida(s) para ${identificacion}. Total acumulado: ${cuposConsumidos}`)
+            
           }
         } else if (granted && !shouldConsumeCupo) {
-          console.log(
-            `[v0] Acceso registrado para ${identificacion} sin consumir cupo (rol: ${userInfo?.userRole || "desconocido"})`,
-          )
+          
         }
 
         if (granted) {
@@ -338,9 +336,9 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
             log.mesaUsada = userInfo.mesaAsignada
           }
 
-          console.log("[v0] Log completo a guardar en Firebase:", log)
+          
           await addDoc(collection(db, "access_logs"), log)
-          console.log("[v0] Registro de acceso guardado exitosamente en Firebase")
+          
         } else {
           const hasAccessGranted = await checkAccessGranted(identificacion)
           if (!hasAccessGranted) {
@@ -360,14 +358,14 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
               log.mesaUsada = userInfo.mesaAsignada
             }
 
-            console.log("[v0] Log de acceso denegado guardado:", log)
+            
             await addDoc(collection(db, "access_logs"), log)
           } else {
-            console.log("[v0] No se registra el acceso denegado porque ya existe un acceso concedido previo")
+            
           }
         }
       } catch (error) {
-        console.error("Error al registrar acceso:", error)
+        
         throw error
       }
     },
@@ -399,11 +397,11 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
           log.mesaUsada = userInfo.mesaAsignada
         }
 
-        console.log("[v0] Guardando log de acceso Q10:", log)
+        
         await addDoc(collection(db, "access_logs"), log)
-        console.log("Registro de acceso Q10 guardado exitosamente")
+        
       } catch (error) {
-        console.error("Error al registrar acceso Q10:", error)
+        
         throw error
       }
     },
@@ -412,15 +410,15 @@ export function StudentStoreProvider({ children }: { children: React.ReactNode }
 
   const isSystemUser = useCallback(async (identificacion: string): Promise<boolean> => {
     try {
-      console.log("[v0] Verificando si la identificación es de un usuario del sistema:", identificacion)
+      
       const q = query(collection(db, "users"), where("idNumber", "==", identificacion))
       const querySnapshot = await getDocs(q)
 
       const isUser = !querySnapshot.empty
-      console.log("[v0] Es usuario del sistema:", isUser)
+      
       return isUser
     } catch (error) {
-      console.error("Error al verificar si es usuario del sistema:", error)
+      
       return false
     }
   }, [])

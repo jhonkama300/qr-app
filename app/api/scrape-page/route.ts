@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       success: true,
     })
   } catch (error) {
-    console.error("Error al hacer scraping:", error)
+    
     return NextResponse.json({ error: "Error al acceder a la página" }, { status: 500 })
   }
 }
@@ -47,7 +47,7 @@ function extractIdentificationFromHTML(html: string, $: cheerio.CheerioAPI): str
   if (ccMatch) {
     const id = ccMatch[1].replace(/[^\d]/g, "")
     if (id.length >= 5 && id.length <= 11) {
-      console.log(`Identificación encontrada por patrón C.C.: ${id}`)
+      
       return id
     }
   }
@@ -58,7 +58,7 @@ function extractIdentificationFromHTML(html: string, $: cheerio.CheerioAPI): str
   if (idMatch) {
     const id = idMatch[1].replace(/[^\d]/g, "")
     if (id.length >= 5 && id.length <= 11) {
-      console.log(`Identificación encontrada por patrón 'identificado con': ${id}`)
+      
       return id
     }
   }
@@ -74,7 +74,7 @@ function extractIdentificationFromHTML(html: string, $: cheerio.CheerioAPI): str
     if (numbers && numbers.length > 0) {
       const cleanNumber = numbers[0].replace(/[^\d]/g, "")
       if (cleanNumber.length >= 5 && cleanNumber.length <= 11) {
-        console.log(`Identificación encontrada en elemento específico: ${cleanNumber}`)
+        
         return cleanNumber
       }
     }
@@ -92,7 +92,7 @@ function extractIdentificationFromHTML(html: string, $: cheerio.CheerioAPI): str
   if (allNumbers.length > 0) {
     const cleanNumber = allNumbers[0].replace(/[^\d]/g, "")
     if (cleanNumber.length >= 5 && cleanNumber.length <= 11) {
-      console.log(`Identificación encontrada en texto plano: ${cleanNumber}`)
+      
       return cleanNumber
     }
   }

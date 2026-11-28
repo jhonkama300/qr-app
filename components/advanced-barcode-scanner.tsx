@@ -268,7 +268,7 @@ export function AdvancedBarcodeScanner() {
           }
         },
         (error) => {
-          console.error("[v0] Error in realtime listener:", error)
+          
         },
       )
 

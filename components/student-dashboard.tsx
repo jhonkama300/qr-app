@@ -75,7 +75,7 @@ export default function StudentDashboard() {
         }
       },
       (error) => {
-        console.error("Error en listener de estudiante:", error)
+        
       },
     )
 
@@ -100,7 +100,7 @@ export default function StudentDashboard() {
         setLoadingLogs(false)
       },
       (error) => {
-        console.error("Error en listener de logs:", error)
+        
         setLoadingLogs(false)
       },
     )
@@ -123,7 +123,7 @@ export default function StudentDashboard() {
         setLoadingBuffetes(false)
       },
       (error) => {
-        console.error("Error en listener de bufetes:", error)
+        
         setLoadingBuffetes(false)
       },
     )
@@ -158,7 +158,7 @@ export default function StudentDashboard() {
       logs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
       setAccessLogs(logs.slice(0, 10))
     } catch (error) {
-      console.error("Error al cargar registros de acceso:", error)
+      
     } finally {
       setLoadingLogs(false)
     }
@@ -176,7 +176,7 @@ export default function StudentDashboard() {
       }
       await loadAccessLogs()
     } catch (error) {
-      console.error("Error al actualizar información:", error)
+      
     } finally {
       setRefreshing(false)
     }
