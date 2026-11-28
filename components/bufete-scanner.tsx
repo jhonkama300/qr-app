@@ -99,6 +99,17 @@ export function BuffeteScanner() {
     }
   }, [activeTab])
 
+  const { pauseDetection, resetDetection } = scanner
+
+  // Pausa el decodificado mientras hay un diálogo abierto o se procesa un escaneo.
+  useEffect(() => {
+    if (showResult || showQuantitySelector || processing) {
+      pauseDetection()
+    } else {
+      resetDetection()
+    }
+  }, [showResult, showQuantitySelector, processing, pauseDetection, resetDetection])
+
   useEffect(() => {
     if (!scanResult?.identificacion || !showResult) {
       return

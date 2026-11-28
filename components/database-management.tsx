@@ -37,7 +37,9 @@ import {
   Gift,
   Plus,
   Minus,
+  ShieldCheck,
 } from "lucide-react"
+import { useAuth } from "@/components/auth-provider"
 let xlsxModule: any = null
 const getXLSX = async () => {
   if (!xlsxModule) {
@@ -67,6 +69,7 @@ interface InvitadoData {
 }
 
 export function DatabaseManagement() {
+  const { user, fullName, activeRole } = useAuth()
   const [persons, setPersons] = useState<PersonData[]>([])
   const [filteredPersons, setFilteredPersons] = useState<PersonData[]>([])
   const [invitados, setInvitados] = useState<InvitadoData[]>([])
@@ -116,6 +119,7 @@ export function DatabaseManagement() {
   // Registro manual de estudiantes
   const [isRegisterStudentDialogOpen, setIsRegisterStudentDialogOpen] = useState(false)
   const [registeringStudent, setRegisteringStudent] = useState(false)
+  const [grantingAll, setGrantingAll] = useState(false)
   const [newStudent, setNewStudent] = useState({
     identificacion: "",
     nombre: "",
@@ -778,6 +782,75 @@ export function DatabaseManagement() {
     }
   }
 
+  const handleGrantAccessToAll = async () => {
+    const confirmed = window.confirm(
+      "¿Conceder acceso a todos los graduandos? Se creará un registro de acceso \"granted\" para cada estudiante que aún no lo tenga. Esto marcará a todos como autorizados para el bufete.",
+    )
+    if (!confirmed) return
+
+    setGrantingAll(true)
+    setError("")
+    setSuccess("")
+
+    try {
+      const personsSnapshot = await getDocs(collection(db, "personas"))
+      if (personsSnapshot.empty) {
+        setError("No hay estudiantes registrados")
+        return
+      }
+
+      const grantedSnapshot = await getDocs(
+        query(collection(db, "access_logs"), where("status", "==", "granted")),
+      )
+      const alreadyGranted = new Set<string>()
+      grantedSnapshot.forEach((docSnap) => {
+        const identificacion = docSnap.data()?.identificacion
+        if (identificacion != null) alreadyGranted.add(String(identificacion))
+      })
+
+      const toGrant = personsSnapshot.docs.filter((docSnap) => {
+        const identificacion = docSnap.data()?.identificacion
+        return identificacion != null && !alreadyGranted.has(String(identificacion))
+      })
+
+      if (toGrant.length === 0) {
+        setSuccess("Todos los estudiantes ya tienen acceso concedido")
+        return
+      }
+
+      const timestamp = new Date().toISOString()
+      const baseLog = {
+        status: "granted" as const,
+        details: "Acceso concedido masivamente",
+        source: "manual" as const,
+        grantedByUserId: user?.idNumber || "sistema",
+        grantedByUserName: fullName || "Sistema",
+        grantedByUserRole: activeRole || "administrador",
+        timestamp,
+      }
+
+      const batchSize = 500
+      for (let i = 0; i < toGrant.length; i += batchSize) {
+        const batch = writeBatch(db)
+        toGrant.slice(i, i + batchSize).forEach((personDoc) => {
+          const logRef = doc(collection(db, "access_logs"))
+          batch.set(logRef, {
+            ...baseLog,
+            identificacion: String(personDoc.data().identificacion),
+          })
+        })
+        await batch.commit()
+      }
+
+      setSuccess(`Acceso concedido a ${toGrant.length} estudiante(s)`)
+      loadPersons()
+    } catch {
+      setError("Error al conceder el acceso a todos")
+    } finally {
+      setGrantingAll(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -852,6 +925,14 @@ export function DatabaseManagement() {
             <Button onClick={() => { setIsRegisterStudentDialogOpen(true); setError(""); setSuccess("") }} disabled={registeringStudent} size="sm" className="h-8 md:h-9 text-[10px] md:text-xs gap-1 bg-uparsistem-600 hover:bg-uparsistem-700 text-white px-2 md:px-3">
               <UserPlus className="h-3 w-3 md:h-4 md:w-4 shrink-0" />
               <span className="truncate">Registrar Estudiante</span>
+            </Button>
+            <Button onClick={handleGrantAccessToAll} disabled={grantingAll} variant="outline" size="sm" className="h-8 md:h-9 text-[10px] md:text-xs gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50 px-2 md:px-3">
+              {grantingAll ? (
+                <Loader2 className="h-3 w-3 md:h-4 md:w-4 shrink-0 animate-spin" />
+              ) : (
+                <ShieldCheck className="h-3 w-3 md:h-4 md:w-4 shrink-0" />
+              )}
+              <span className="truncate">Conceder acceso a todos</span>
             </Button>
             <Button onClick={() => setIsImportDialogOpen(true)} disabled={importing} size="sm" className="h-8 md:h-9 text-[10px] md:text-xs gap-1 bg-uparsistem-600 hover:bg-uparsistem-700 text-white px-2 md:px-3">
               <Upload className="h-3 w-3 md:h-4 md:w-4 shrink-0" />

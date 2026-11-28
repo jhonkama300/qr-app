@@ -19,10 +19,16 @@ interface UseFastQRScannerReturn {
   startCamera: () => Promise<void>
   stopCamera: () => void
   resetDetection: () => void
+  pauseDetection: () => void
   setError: (err: string | null) => void
 }
 
 const CAMERA_TIMEOUT = 15000
+// El frame se reduce a este lado máximo antes de decodificar.
+// Suficiente para leer un QR en pantalla y ~4-9x menos píxeles que 720p/1080p.
+const MAX_SCAN_DIMENSION = 720
+// Decodifica como máximo ~10 veces por segundo (antes: cada frame, ~60fps).
+const SCAN_INTERVAL_MS = 100
 const RESOLUTIONS = [
   { width: 640, height: 480 },
   { width: 1280, height: 720 },
@@ -47,6 +53,8 @@ export function useFastQRScanner({
   const lastScanTimeRef = useRef<number>(0)
   const scanningRef = useRef<boolean>(false)
   const detectionPausedRef = useRef<boolean>(false)
+  const lastProcessTimeRef = useRef<number>(0)
+  const isDetectingRef = useRef<boolean>(false)
   const onQRDetectedRef = useRef(onQRDetected)
   const cameraTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   onQRDetectedRef.current = onQRDetected
@@ -67,23 +75,33 @@ export function useFastQRScanner({
 
     if (!ctx) return
 
-    const scanFrame = () => {
+    const scanFrame = (now: number) => {
       try {
-        if (video.readyState === video.HAVE_ENOUGH_DATA) {
-          canvas.width = video.videoWidth
-          canvas.height = video.videoHeight
+        const shouldProcess =
+          scanningRef.current &&
+          !detectionPausedRef.current &&
+          video.readyState === video.HAVE_ENOUGH_DATA &&
+          now - lastProcessTimeRef.current >= SCAN_INTERVAL_MS
 
-          if (canvas.width === 0 || canvas.height === 0) {
-            scanLoopRef.current = requestAnimationFrame(scanFrame)
-            return
-          }
+        if (shouldProcess) {
+          lastProcessTimeRef.current = now
 
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+          const videoWidth = video.videoWidth
+          const videoHeight = video.videoHeight
 
-          if (!detectionPausedRef.current) {
-            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+          if (videoWidth > 0 && videoHeight > 0) {
+            // Reduce el frame antes de decodificar: menos píxeles y misma lectura.
+            const scale = Math.min(1, MAX_SCAN_DIMENSION / Math.max(videoWidth, videoHeight))
+            const targetWidth = Math.max(1, Math.round(videoWidth * scale))
+            const targetHeight = Math.max(1, Math.round(videoHeight * scale))
 
-            const code = jsQR(imageData.data, canvas.width, canvas.height, {
+            if (canvas.width !== targetWidth) canvas.width = targetWidth
+            if (canvas.height !== targetHeight) canvas.height = targetHeight
+
+            ctx.drawImage(video, 0, 0, targetWidth, targetHeight)
+            const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight)
+
+            const code = jsQR(imageData.data, targetWidth, targetHeight, {
               inversionAttempts: "attemptBoth",
             })
 
@@ -93,6 +111,7 @@ export function useFastQRScanner({
               if (detectedQRRef.current !== code.data || currentTime - lastScanTimeRef.current > cooldown) {
                 detectedQRRef.current = code.data
                 lastScanTimeRef.current = currentTime
+                isDetectingRef.current = true
                 setIsDetecting(true)
                 detectionPausedRef.current = true
 
@@ -102,19 +121,18 @@ export function useFastQRScanner({
 
                 onQRDetectedRef.current(code.data)
               }
-            } else {
+            } else if (isDetectingRef.current) {
+              isDetectingRef.current = false
               setIsDetecting(false)
             }
           }
         }
-
-        if (scanningRef.current) {
-          scanLoopRef.current = requestAnimationFrame(scanFrame)
-        }
       } catch {
-        if (scanningRef.current) {
-          scanLoopRef.current = requestAnimationFrame(scanFrame)
-        }
+        // Un frame fallido no debe detener el loop.
+      }
+
+      if (scanningRef.current) {
+        scanLoopRef.current = requestAnimationFrame(scanFrame)
       }
     }
 
@@ -128,6 +146,8 @@ export function useFastQRScanner({
       setPermissionDenied(false)
       detectedQRRef.current = null
       lastScanTimeRef.current = 0
+      lastProcessTimeRef.current = 0
+      isDetectingRef.current = false
       detectionPausedRef.current = false
       clearCameraTimeout()
 
@@ -208,6 +228,7 @@ export function useFastQRScanner({
   const stopCamera = useCallback(() => {
     scanningRef.current = false
     setIsScanning(false)
+    isDetectingRef.current = false
     setIsDetecting(false)
     clearCameraTimeout()
 
@@ -227,11 +248,20 @@ export function useFastQRScanner({
 
     detectedQRRef.current = null
     detectionPausedRef.current = false
+    lastProcessTimeRef.current = 0
   }, [])
 
   const resetDetection = useCallback(() => {
     lastScanTimeRef.current = Date.now()
+    lastProcessTimeRef.current = 0
+    isDetectingRef.current = false
     detectionPausedRef.current = false
+    setIsDetecting(false)
+  }, [])
+
+  const pauseDetection = useCallback(() => {
+    detectionPausedRef.current = true
+    isDetectingRef.current = false
     setIsDetecting(false)
   }, [])
 
@@ -253,6 +283,7 @@ export function useFastQRScanner({
     startCamera,
     stopCamera,
     resetDetection,
+    pauseDetection,
     setError,
   }
 }
