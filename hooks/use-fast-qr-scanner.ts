@@ -24,14 +24,14 @@ interface UseFastQRScannerReturn {
 }
 
 const CAMERA_TIMEOUT = 15000
-// El frame se reduce a este lado máximo antes de decodificar.
-// Suficiente para leer un QR en pantalla y ~4-9x menos píxeles que 720p/1080p.
+// Lado máximo (px) de la imagen que se decodifica.
 const MAX_SCAN_DIMENSION = 720
 // Decodifica como máximo ~10 veces por segundo (antes: cada frame, ~60fps).
 const SCAN_INTERVAL_MS = 100
+// 720p primero: da mejor detalle al recorte central que 640x480 en cámaras Samsung.
 const RESOLUTIONS = [
-  { width: 640, height: 480 },
   { width: 1280, height: 720 },
+  { width: 640, height: 480 },
   { width: 1920, height: 1080 },
 ]
 
@@ -75,41 +75,63 @@ export function useFastQRScanner({
 
     if (!ctx) return
 
+    // Dibuja una región del video y la decodifica. Devuelve el texto o null.
+    const decodeRegion = (sx: number, sy: number, sw: number, sh: number): string | null => {
+      const scale = Math.min(1, MAX_SCAN_DIMENSION / Math.max(sw, sh))
+      const outWidth = Math.max(1, Math.round(sw * scale))
+      const outHeight = Math.max(1, Math.round(sh * scale))
+
+      if (canvas.width !== outWidth) canvas.width = outWidth
+      if (canvas.height !== outHeight) canvas.height = outHeight
+
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, outWidth, outHeight)
+      const imageData = ctx.getImageData(0, 0, outWidth, outHeight)
+
+      const code = jsQR(imageData.data, outWidth, outHeight, {
+        inversionAttempts: "attemptBoth",
+      })
+
+      return code?.data ?? null
+    }
+
+    let processedFrames = 0
+
     const scanFrame = (now: number) => {
       try {
         const shouldProcess =
           scanningRef.current &&
           !detectionPausedRef.current &&
-          video.readyState === video.HAVE_ENOUGH_DATA &&
+          // HAVE_CURRENT_DATA (2): tolerante con cámaras Samsung que no llegan a 4.
+          video.readyState >= video.HAVE_CURRENT_DATA &&
           now - lastProcessTimeRef.current >= SCAN_INTERVAL_MS
 
         if (shouldProcess) {
           lastProcessTimeRef.current = now
+          processedFrames++
 
           const videoWidth = video.videoWidth
           const videoHeight = video.videoHeight
 
           if (videoWidth > 0 && videoHeight > 0) {
-            // Reduce el frame antes de decodificar: menos píxeles y misma lectura.
-            const scale = Math.min(1, MAX_SCAN_DIMENSION / Math.max(videoWidth, videoHeight))
-            const targetWidth = Math.max(1, Math.round(videoWidth * scale))
-            const targetHeight = Math.max(1, Math.round(videoHeight * scale))
+            // 1) Recorte central a resolución nativa: conserva el detalle del QR
+            //    (clave en pantallas/cámaras Samsung donde el QR llega pequeño).
+            const shortSide = Math.min(videoWidth, videoHeight)
+            const offsetX = (videoWidth - shortSide) / 2
+            const offsetY = (videoHeight - shortSide) / 2
 
-            if (canvas.width !== targetWidth) canvas.width = targetWidth
-            if (canvas.height !== targetHeight) canvas.height = targetHeight
+            let data = decodeRegion(offsetX, offsetY, shortSide, shortSide)
 
-            ctx.drawImage(video, 0, 0, targetWidth, targetHeight)
-            const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight)
+            // 2) Respaldo con el frame completo (cada 3er frame) para QR grandes o
+            //    descentrados, sin duplicar el costo de CPU en cada lectura.
+            if (!data && processedFrames % 3 === 0) {
+              data = decodeRegion(0, 0, videoWidth, videoHeight)
+            }
 
-            const code = jsQR(imageData.data, targetWidth, targetHeight, {
-              inversionAttempts: "attemptBoth",
-            })
-
-            if (code && code.data) {
+            if (data) {
               const currentTime = Date.now()
 
-              if (detectedQRRef.current !== code.data || currentTime - lastScanTimeRef.current > cooldown) {
-                detectedQRRef.current = code.data
+              if (detectedQRRef.current !== data || currentTime - lastScanTimeRef.current > cooldown) {
+                detectedQRRef.current = data
                 lastScanTimeRef.current = currentTime
                 isDetectingRef.current = true
                 setIsDetecting(true)
@@ -119,7 +141,7 @@ export function useFastQRScanner({
                   navigator.vibrate(200)
                 }
 
-                onQRDetectedRef.current(code.data)
+                onQRDetectedRef.current(data)
               }
             } else if (isDetectingRef.current) {
               isDetectingRef.current = false
@@ -162,6 +184,8 @@ export function useFastQRScanner({
               width: { ideal: res.width },
               height: { ideal: res.height },
               frameRate: { ideal: 30 },
+              // Autofoco continuo en los equipos que lo soportan (ayuda en Samsung).
+              advanced: [{ focusMode: "continuous" } as any],
             },
             audio: false,
           })
